@@ -7,7 +7,7 @@ import statistics as st
 import time
 from zoneinfo import ZoneInfo
 
-VERSION = "3.3"
+VERSION = "3.3.1"
 TZ = ZoneInfo("Europe/Madrid")
 now = dt.datetime.now(TZ)
 
@@ -45,6 +45,7 @@ errors = []
 advanced_errors = []
 player_errors = []
 
+
 def request_json(url):
     req = urllib.request.Request(
         url, headers={"User-Agent": "Mozilla/5.0"}
@@ -52,17 +53,21 @@ def request_json(url):
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
+
 def fetch(day):
     return request_json(
         BASE + "scoreboard?dates=" +
         day.strftime("%Y%m%d")
     )["events"]
 
+
 def mean(values, default=0):
     return st.mean(values) if values else default
 
+
 def ratio(a, b):
     return round(a / b, 2) if b else None
+
 
 def start_time(g):
     if len(g) > 6 and g[6]:
@@ -72,6 +77,7 @@ def start_time(g):
         g[0] + "T" +
         (g[5] if len(g) > 5 and g[5] else "00:00")
     ).replace(tzinfo=TZ)
+
 
 # SCOREBOARD
 
@@ -138,14 +144,17 @@ finished = [
     if g[3] is not None and g[4] is not None
 ]
 
+
 # ADVANCED TEAM BOXSCORES
 
 def numeric(value):
     return float(str(value).replace(",", ""))
 
+
 def split_stat(value):
     a, b = str(value).split("-")
     return numeric(a), numeric(b)
+
 
 def get_stat(raw, *names):
     for name in names:
@@ -155,6 +164,7 @@ def get_stat(raw, *names):
     raise ValueError(
         "Missing statistic: " + "/".join(names)
     )
+
 
 def parse_team_box(team):
     raw = {
@@ -203,6 +213,7 @@ def parse_team_box(team):
         "possessions": possessions
     }
 
+
 def parse_team_summary(g, event_id, payload):
     teams = payload.get("boxscore", {}).get("teams", [])
 
@@ -241,7 +252,8 @@ def parse_team_summary(g, event_id, payload):
         "checked": now.isoformat()
     }
 
-# PLAYER INTELLIGENCE 3.3
+
+# PLAYER INTELLIGENCE 3.3.1
 
 def parse_minutes(value):
     value = str(value).strip()
@@ -252,85 +264,156 @@ def parse_minutes(value):
 
     return numeric(value)
 
+
 def parse_player_summary(g, payload):
-    groups = payload.get("boxscore", {}).get("players", [])
+    groups = payload.get(
+        "boxscore", {}
+    ).get("players", [])
 
     result = {}
 
+    required = {
+        "MIN", "PTS", "REB", "AST",
+        "STL", "BLK", "TO", "FG", "3PT", "FT"
+    }
+
     for group in groups:
-        team = group.get("team", {}).get("shortDisplayName")
+        team = group.get(
+            "team", {}
+        ).get("shortDisplayName")
 
         if team not in g[1:3]:
             continue
 
-        players = {}
+        players = result.setdefault(team, {})
 
         for block in group.get("statistics", []):
+
             labels = [
-                str(x).upper()
+                str(x).strip().upper()
                 for x in block.get("labels", [])
             ]
-
-            required = {
-                "MIN", "PTS", "REB", "AST",
-                "STL", "BLK", "TO", "FG", "3PT", "FT"
-            }
 
             if not required.issubset(set(labels)):
                 continue
 
             for item in block.get("athletes", []):
+
                 athlete = item.get("athlete") or {}
                 pid = str(athlete.get("id") or "")
+                name = athlete.get("displayName", "")
 
                 if not pid:
                     continue
 
-                name = athlete.get("displayName", "")
+                values = item.get("stats") or []
 
-                if item.get("didNotPlay") or item.get("active") is False:
-                    players[pid] = {
-                        "id": pid,
-                        "name": name,
-                        "played": False,
-                        "reason": item.get("reason")
-                    }
+                if item.get("didNotPlay") is True:
+
+                    if not players.get(
+                        pid, {}
+                    ).get("played"):
+
+                        players[pid] = {
+                            "id": pid,
+                            "name": name,
+                            "played": False,
+                            "reason": item.get("reason")
+                        }
+
                     continue
 
-                values = item.get("stats", [])
-
                 if len(values) != len(labels):
+
                     raise ValueError(
-                        f"Incomplete player statistics: {name}"
+                        f"{team} / {name}: "
+                        f"Expected {len(labels)} stats, "
+                        f"received {len(values)}; "
+                        f"active={item.get('active')}; "
+                        f"didNotPlay={item.get('didNotPlay')}; "
+                        f"values={values}"
                     )
 
                 raw = dict(zip(labels, values))
-                minutes = parse_minutes(raw["MIN"])
 
-                if minutes <= 0:
-                    players[pid] = {
-                        "id": pid,
-                        "name": name,
-                        "played": False
-                    }
+                try:
+                    minutes = parse_minutes(raw["MIN"])
+
+                    fgm, fga = split_stat(raw["FG"])
+                    tpm, tpa = split_stat(raw["3PT"])
+                    ftm, fta = split_stat(raw["FT"])
+
+                    pts = numeric(raw["PTS"])
+                    reb = numeric(raw["REB"])
+                    ast = numeric(raw["AST"])
+                    steals = numeric(raw["STL"])
+                    blocks = numeric(raw["BLK"])
+                    turnovers = numeric(raw["TO"])
+
+                except Exception as exc:
+
+                    raise ValueError(
+                        f"{team} / {name}: "
+                        f"Invalid statistics: {raw}; "
+                        f"error={exc}"
+                    )
+
+                if minutes < 0:
+                    raise ValueError(
+                        f"Negative minutes: {name}"
+                    )
+
+                calculated_points = (
+                    2 * fgm + tpm + ftm
+                )
+
+                if calculated_points != pts:
+                    raise ValueError(
+                        f"{team} / {name}: "
+                        f"Scoring mismatch; "
+                        f"PTS={pts}; "
+                        f"calculated={calculated_points}"
+                    )
+
+                participated = (
+                    minutes > 0
+                    or pts > 0
+                    or fga > 0
+                    or fta > 0
+                    or reb > 0
+                    or ast > 0
+                    or steals > 0
+                    or blocks > 0
+                    or turnovers > 0
+                )
+
+                if not participated:
+
+                    if not players.get(
+                        pid, {}
+                    ).get("played"):
+
+                        players[pid] = {
+                            "id": pid,
+                            "name": name,
+                            "played": False,
+                            "reason": "No participation recorded"
+                        }
+
                     continue
 
-                fgm, fga = split_stat(raw["FG"])
-                tpm, tpa = split_stat(raw["3PT"])
-                ftm, fta = split_stat(raw["FT"])
-
-                players[pid] = {
+                record = {
                     "id": pid,
                     "name": name,
                     "played": True,
                     "starter": bool(item.get("starter")),
                     "minutes": round(minutes, 2),
-                    "points": numeric(raw["PTS"]),
-                    "rebounds": numeric(raw["REB"]),
-                    "assists": numeric(raw["AST"]),
-                    "steals": numeric(raw["STL"]),
-                    "blocks": numeric(raw["BLK"]),
-                    "turnovers": numeric(raw["TO"]),
+                    "points": pts,
+                    "rebounds": reb,
+                    "assists": ast,
+                    "steals": steals,
+                    "blocks": blocks,
+                    "turnovers": turnovers,
                     "fgm": fgm,
                     "fga": fga,
                     "tpm": tpm,
@@ -339,13 +422,27 @@ def parse_player_summary(g, payload):
                     "fta": fta
                 }
 
-        if players:
-            result[team] = players
+                previous = players.get(pid)
+
+                if previous and previous.get("played"):
+
+                    if previous != record:
+                        raise ValueError(
+                            f"Conflicting duplicate player: "
+                            f"{team} / {name}"
+                        )
+
+                players[pid] = record
 
     if set(result) != set(g[1:3]):
-        raise ValueError("Incomplete player boxscore")
+        raise ValueError(
+            f"Incomplete player boxscore: "
+            f"found={list(result)}; "
+            f"expected={g[1:3]}"
+        )
 
     for team, players in result.items():
+
         active = [
             x for x in players.values()
             if x["played"]
@@ -353,17 +450,36 @@ def parse_player_summary(g, payload):
 
         if len(active) < 5:
             raise ValueError(
-                f"Insufficient active players: {team}"
+                f"Insufficient active players: {team}; "
+                f"played={len(active)}; "
+                f"roster={len(players)}"
             )
 
-        expected_points = g[3] if team == g[1] else g[4]
+        expected_points = (
+            g[3] if team == g[1] else g[4]
+        )
 
-        if sum(x["points"] for x in active) != expected_points:
+        actual_points = sum(
+            x["points"] for x in active
+        )
+
+        if actual_points != expected_points:
+
+            breakdown = ", ".join(
+                f"{x['name']}={x['points']}"
+                for x in active
+            )
+
             raise ValueError(
-                f"Player points mismatch: {team}"
+                f"Player points mismatch: {team}; "
+                f"expected={expected_points}; "
+                f"parsed={actual_points}; "
+                f"players={len(active)}; "
+                f"breakdown={breakdown}"
             )
 
     return result
+
 
 # SHARED DOWNLOAD MODULE
 
@@ -432,6 +548,7 @@ for g in reversed(finished):
 
     time.sleep(0.20)
 
+
 # TEAM STATISTICS
 
 def team_history(team, before):
@@ -441,6 +558,7 @@ def team_history(team, before):
         and team in g[1:3]
     ]
 
+
 def points(team, g):
     return (
         (g[3], g[4])
@@ -448,12 +566,15 @@ def points(team, g):
         else (g[4], g[3])
     )
 
+
 def margin(team, g):
     pf, pa = points(team, g)
     return pf - pa
 
+
 def opponent(team, g):
     return g[2] if g[1] == team else g[1]
+
 
 def opponent_strength(team, before):
     r = team_history(team, before)[-15:]
@@ -462,6 +583,7 @@ def opponent_strength(team, before):
         mean([margin(team, g) for g in r])
         * len(r) / (len(r) + 5)
     )
+
 
 def advanced_stats(team, history):
     sample = []
@@ -538,6 +660,7 @@ def advanced_stats(team, history):
         "three_pct": ratio(100 * tpm, tpa)
     }
 
+
 def stats(team, before):
     history = team_history(team, before)
     r = history[-10:]
@@ -589,6 +712,7 @@ def stats(team, before):
         "advanced_season": advanced_stats(team, history)
     }
 
+
 # INDIVIDUAL PLAYER PROFILES
 
 def player_averages(records):
@@ -624,6 +748,7 @@ def player_averages(records):
 
     return result
 
+
 def classify_player(s):
     if s.get("n", 0) < 5:
         return "Insufficient sample"
@@ -648,6 +773,7 @@ def classify_player(s):
         return "Bench player"
 
     return "Limited rotation"
+
 
 player_profiles = {}
 
@@ -729,9 +855,6 @@ for team in sorted(NBA_TEAMS):
                 mean(with_player) - mean(without_player), 2
             )
 
-        # Experimental role-based importance.
-        # Not a causal estimate or prediction adjustment.
-
         importance = None
 
         if season["n"] >= 5:
@@ -778,6 +901,7 @@ for team in sorted(NBA_TEAMS):
         }
 
     player_profiles[team] = profiles
+
 
 # INJURY MODULE
 
@@ -861,6 +985,7 @@ try:
 except Exception as exc:
     injury_report["error"] = str(exc)
 
+
 # PREDICTION ENGINE
 # Original forecasts remain unchanged.
 
@@ -869,6 +994,7 @@ def strength(s):
         0.60 * s["adjusted_mean"]
         + 0.40 * s["adjusted_last5"]
     )
+
 
 def fatigue(s):
     hours = s["rest_hours"]
@@ -882,6 +1008,7 @@ def fatigue(s):
 
     return 0
 
+
 def h2h(away, home, before):
     r = [
         g for g in finished
@@ -894,6 +1021,7 @@ def h2h(away, home, before):
         "home_wins": sum(margin(home, g) > 0 for g in r),
         "mean": round(mean([margin(home, g) for g in r]), 2)
     }
+
 
 team_stats = {
     t: stats(t, now)
@@ -988,6 +1116,7 @@ for g in rows:
         "probability": None
     }
 
+
 # HISTORICAL AUDIT
 
 scored = []
@@ -1038,6 +1167,7 @@ for version in sorted({r["model"] for r in scored}):
             mean([r["error"] for r in sample]), 2
         )
     }
+
 
 # DATA QUALITY
 
@@ -1103,6 +1233,7 @@ player_quality = {
     "used_in_prediction": False
 }
 
+
 # SAVE DATABASE
 
 out = {
@@ -1119,7 +1250,7 @@ out = {
     "advanced_initialized": not errors,
     "advanced_module_version": "3.2",
     "advanced_quality": advanced_quality,
-    "player_module_version": "3.3",
+    "player_module_version": "3.3.1",
     "player_quality": player_quality,
     "player_profiles": player_profiles,
     "player_boxscores": player_boxscores,
@@ -1146,7 +1277,7 @@ print("Total covered games:", covered_games)
 print("Advanced coverage:", advanced_quality["coverage_pct"])
 print("Advanced errors:", advanced_errors[:5])
 print("Total advanced errors:", len(advanced_errors))
-print("----- PLAYER INTELLIGENCE 3.3 -----")
+print("----- PLAYER INTELLIGENCE 3.3.1 -----")
 print("New player boxscores:", players_downloaded)
 print("Player boxscore attempts:", players_attempted)
 print("Player covered games:", covered_player_games)
