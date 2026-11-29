@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zoneinfo import ZoneInfo
 
-VERSION = 'experimental-3.4'
+VERSION = 'experimental-3.4.1'
 
 def clamp(x, low, high):
     return max(low, min(high, x))
@@ -58,6 +58,8 @@ def run():
         hours = (target-max(previous)).total_seconds()/3600
         return (-2 if hours<26 else -.5 if hours<40 else 0), round(hours,1)
     skipped = []
+    diagnostics = {}
+    pace_fallbacks = []
     if not d.get('errors'):
         for g in games:
             if len(g)<7 or not g[6] or g[3] is not None: continue
@@ -67,10 +69,32 @@ def run():
             if not 0<hours<=24 or k in forecasts or k not in original: continue
             a,h = teams[g[1]],teams[g[2]]
             aa,hh = a.get('advanced10',{}),h.get('advanced10',{})
-            fields = ('ortg','drtg','pace','oreb_pct','tov_pct','three_pct','efg')
-            if any(s.get('n',0)<8 or any(s.get(f) is None for f in fields) for s in (aa,hh)):
-                skipped.append(k); continue
-            pace = (aa['pace']+hh['pace'])/2
+            fields = ('ortg','drtg','oreb_pct','tov_pct','three_pct','efg')
+            issues = {}
+            for team, sample in ((g[1],aa),(g[2],hh)):
+                missing = [f for f in fields if sample.get(f) is None]
+                if sample.get('n',0)<8 or missing:
+                    issues[team] = {'n':sample.get('n',0),'missing':missing}
+            if issues:
+                skipped.append(k); diagnostics[k]=issues; continue
+            pace_values = []
+            for team, sample in ((g[1],aa),(g[2],hh)):
+                if sample.get('pace') is not None and sample['pace']>0:
+                    pace_values.append(sample['pace'])
+                    continue
+                # Observed possessions per game, not regulation-adjusted pace.
+                history = [x for x in games if len(x)>6 and x[6] and x[3] is not None and x[4] is not None and team in x[1:3] and start(x)+dt.timedelta(hours=4)<=now]
+                history.sort(key=start)
+                values = [d.get('boxscores',{}).get('|'.join(x[:3]),{}).get('possessions') for x in history[-10:]]
+                values = [v for v in values if isinstance(v,(int,float)) and v>0]
+                if len(values)>=8:
+                    pace_values.append(st.mean(values))
+                    pace_fallbacks.append({'game':k,'team':team,'sample':len(values)})
+                else:
+                    issues[team]={'missing':['pace'],'possessions_n':len(values)}
+            if issues:
+                skipped.append(k); diagnostics[k]=issues; continue
+            pace = st.mean(pace_values)
             away_eff = (aa['ortg']+hh['drtg'])/2
             home_eff = (hh['ortg']+aa['drtg'])/2
             advanced_margin = (home_eff-away_eff)*pace/100
@@ -88,7 +112,7 @@ def run():
             if away_score==home_score:
                 if margin>=0: home_score+=1
                 else: away_score+=1
-            forecasts[k] = {'model':VERSION,'created':now.isoformat(),'winner':g[2] if margin>=0 else g[1],'home_margin':margin,'projected_away':away_score,'projected_home':home_score,'projected_total':away_score+home_score,'probability':None,'factors':{k:round(v,3) for k,v in factors.items()},'advanced_used_in_prediction':True,'players_used_in_prediction':bool(da or dh),'injuries_verified':False,'injury_source_available':ok_a and ok_h,'injury_details':{'away':da,'home':dh},'rest_hours':{'away':ha,'home':hhours},'away':a,'home':h,'projected_pace':round(pace,2),'baseline_created':original[k].get('created')}
+            forecasts[k] = {'model':VERSION,'created':now.isoformat(),'winner':g[2] if margin>=0 else g[1],'home_margin':margin,'projected_away':away_score,'projected_home':home_score,'projected_total':away_score+home_score,'probability':None,'factors':{k:round(v,3) for k,v in factors.items()},'advanced_used_in_prediction':True,'players_used_in_prediction':bool(da or dh),'injuries_verified':False,'injury_source_available':ok_a and ok_h,'injury_details':{'away':da,'home':dh},'rest_hours':{'away':ha,'home':hhours},'away':a,'home':h,'projected_pace':round(pace,2),'pace_fallback':any(x['game']==k for x in pace_fallbacks),'baseline_created':original[k].get('created')}
     audit = []
     for g in games:
         if len(g)<7 or not g[6] or g[3] is None or g[4] is None: continue
@@ -98,19 +122,21 @@ def run():
         try:
             if any(dt.datetime.fromisoformat(r['created'])>=start(g) for r in pair): continue
         except (KeyError,ValueError,TypeError): continue
-        for label,r in zip(('original',VERSION),pair):
+        for label,r in zip(('original',pair[1].get('model',VERSION)),pair):
             audit.append({'game':k,'model':label,'source_model':r.get('model'),'hit':r['winner']==(g[2] if actual>0 else g[1]),'error':round(abs(r['home_margin']-actual),2),'predicted_margin':r['home_margin'],'actual_margin':actual})
     summary = {}
-    for label in ('original',VERSION):
+    for label in sorted({'original',VERSION} | {r['model'] for r in audit}):
         sample = [r for r in audit if r['model']==label]
         summary[label] = {'games':len(sample),'hits':sum(r['hit'] for r in sample),'accuracy':round(100*st.mean(r['hit'] for r in sample),2) if sample else None,'mae':round(st.mean(r['error'] for r in sample),2) if sample else None}
     d['experimental_audit'] = audit
     d['experimental_audit_versions'] = summary
-    d['experimental_quality'] = {'version':VERSION,'checked':now.isoformat(),'skipped_insufficient_coverage':skipped,'forecast_window_hours':24,'weights_calibrated':False,'comparison_same_games_not_same_forecast_time':True}
+    d['experimental_quality'] = {'version':VERSION,'checked':now.isoformat(),'skipped_insufficient_coverage':skipped,'coverage_diagnostics':diagnostics,'pace_fallbacks':pace_fallbacks,'forecast_window_hours':24,'weights_calibrated':False,'comparison_same_games_not_same_forecast_time':True}
     tmp = p.with_suffix('.v34.tmp'); tmp.write_text(json.dumps(d,ensure_ascii=False),encoding='utf-8'); tmp.replace(p)
     print('Experimental 3.4 forecasts:',len(forecasts))
     print('Experimental 3.4 paired audit:',summary)
     print('Experimental 3.4 insufficient coverage:',skipped)
+    print('Coverage diagnostics:',json.dumps(diagnostics,ensure_ascii=False))
+    print('Pace fallbacks:',json.dumps(pace_fallbacks,ensure_ascii=False))
 
 if __name__ == '__main__':
     p = pathlib.Path('data.json')
