@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 3.0</title>
+<title>NBA Intelligence Lab 3.1</title>
 <style>
 :root{
 --bg:#090e19;
@@ -15,6 +15,7 @@
 --green:#4ade80;
 --red:#fb7185;
 --blue:#60a5fa;
+--yellow:#fbbf24;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui}
@@ -26,7 +27,7 @@ h3{font-size:17px}
 p,small{color:var(--muted)}
 .brand{color:var(--blue);font-size:12px;font-weight:800;letter-spacing:3px}
 nav{display:flex;gap:7px;overflow:auto;padding:8px 0 16px}
-button,input,select{background:#1c293d;color:white;border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit}
+button,input,select{background:#1c293d;color:white;border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;max-width:100%}
 button{cursor:pointer;white-space:nowrap}
 button.active{background:#2563eb;border-color:#2563eb}
 .panel,.game,.team{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;margin:12px 0}
@@ -37,13 +38,15 @@ button.active{background:#2563eb;border-color:#2563eb}
 .green{color:var(--green)}
 .red{color:var(--red)}
 .blue{color:var(--blue)}
+.yellow{color:var(--yellow)}
 .badge{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted)}
 .matchup{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center;gap:6px;margin:20px 0}
 .logo{width:62px;height:62px;object-fit:contain}
 .teamname{font-weight:700;margin-top:5px}
 .score{font-size:24px;font-weight:800}
 .prediction{background:#102b27;border:1px solid #245849;padding:14px;border-radius:12px;margin-top:14px}
-.prediction b{font-size:20px;color:var(--green)}
+.prediction b{color:var(--green)}
+.projected{font-size:24px;font-weight:800;text-align:center;padding:12px}
 .bars{display:flex;align-items:center;gap:5px;height:100px;margin:8px 0}
 .barcol{flex:1;position:relative;height:100%;min-width:0}
 .bar{position:absolute;width:75%;left:12%;border-radius:3px}
@@ -58,11 +61,21 @@ button.active{background:#2563eb;border-color:#2563eb}
 .loss{background:#4c2030;color:var(--red)}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .status{font-size:12px;color:var(--muted);padding:10px 0;line-height:1.6}
+.player{border-top:1px solid var(--border);padding:15px 0}
+.playerhead{display:flex;align-items:center;gap:12px}
+.avatar{width:65px;height:48px;object-fit:contain}
+.tag{display:inline-block;padding:5px 9px;border-radius:6px;font-size:12px;font-weight:700}
+.out{background:#4c2030;color:var(--red)}
+.questionable{background:#493b18;color:var(--yellow)}
+.probable{background:#164e3b;color:var(--green)}
+.unknown{background:#26364d;color:var(--muted)}
+.filters{display:grid;gap:10px;margin:15px 0}
 a{color:var(--blue)}
 hr{border:0;border-top:1px solid var(--border)}
 footer{color:var(--muted);font-size:12px;padding:25px 0}
 @media(min-width:750px){
 .games{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.filters{grid-template-columns:1fr 1fr}
 }
 </style>
 </head>
@@ -70,26 +83,26 @@ footer{color:var(--muted);font-size:12px;padding:25px 0}
 <div class="container">
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<h1>NBA Intelligence Lab <span class="blue">3.0</span></h1>
+<h1>NBA Intelligence Lab <span class="blue">3.1</span></h1>
 <p>Observatorio de rendimiento e inteligencia deportiva</p>
 </header>
 
-<nav id="nav">
+<nav>
 <button data-tab="games" onclick="show('games')">Jornada</button>
 <button data-tab="pred" onclick="show('pred')">Pronósticos</button>
 <button data-tab="teams" onclick="show('teams')">Equipos</button>
 <button data-tab="audit" onclick="show('audit')">Auditoría</button>
-<button data-tab="players" onclick="show('players')">Jugadores</button>
+<button data-tab="players" onclick="show('players')">Jugadores y bajas</button>
 <button data-tab="method" onclick="show('method')">Método</button>
 </nav>
 
-<div id="status" class="status">Conectando con la base de datos...</div>
+<div id="status" class="status">Cargando datos...</div>
 <div id="summary" class="grid"></div>
 <main id="main"></main>
 
 <footer>
-NBA Intelligence Lab · Proyecto experimental de investigación deportiva.
-Datos procedentes de ESPN. Modelo pendiente de calibración.
+NBA Intelligence Lab · Investigación deportiva.
+Fuente: ESPN. Modelo experimental pendiente de calibración.
 </footer>
 </div>
 
@@ -97,6 +110,7 @@ Datos procedentes de ESPN. Modelo pendiente de calibración.
 let d={},date='',tab='games';
 
 const main=document.getElementById('main');
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
 '&':'&amp;','<':'&lt;','>':'&gt;',
 '"':'&quot;',"'":'&#39;'
@@ -117,8 +131,13 @@ const codes={
 'Raptors':'tor','Jazz':'utah','Wizards':'wsh'
 };
 
+function shortName(name){
+return Object.keys(codes).find(t=>
+name===t||name.endsWith(' '+t))||name;
+}
+
 function logo(name){
-const c=codes[name];
+const c=codes[shortName(name)];
 return c?`<img class="logo"
 src="https://a.espncdn.com/i/teamlogos/nba/500/${c}.png"
 alt="${esc(name)}" loading="lazy"
@@ -134,8 +153,9 @@ return v==null?'—':(v>0?'+':'')+number(v);
 }
 
 function stamp(v){
+if(!v)return 'No disponible';
 const t=new Date(v);
-return isNaN(t)?'Sin fecha':t.toLocaleString('es-ES',{
+return isNaN(t)?String(v):t.toLocaleString('es-ES',{
 timeZone:'Europe/Madrid'
 });
 }
@@ -162,12 +182,52 @@ background:${v>=0?'#4ade80':'#fb7185'}"></div>
 }).join('')}</div>`;
 }
 
+function injuryClass(status){
+const s=String(status||'').toLowerCase();
+if(s==='out'||s.includes('doubtful'))return 'out';
+if(s.includes('questionable')||s.includes('day-to-day'))return 'questionable';
+if(s.includes('probable')||s==='available')return 'probable';
+return 'unknown';
+}
+
+function injuryLabel(status){
+const labels={
+'Out':'Baja',
+'Questionable':'Duda',
+'Doubtful':'Muy dudoso',
+'Probable':'Probable',
+'Day-To-Day':'Día a día',
+'Available':'Disponible'
+};
+return labels[status]||status||'Desconocido';
+}
+
+function teamInjuries(name){
+const report=d.injuries;
+if(!report?.available)return null;
+const entry=Object.entries(report.teams||{}).find(
+([team])=>shortName(team)===shortName(name));
+return entry?entry[1]:null;
+}
+
+function injuryMini(name){
+const players=teamInjuries(name);
+if(players===null)return '<small>Sin información de bajas</small>';
+return `<div>${players.map(p=>
+`<p><span class="tag ${injuryClass(p.status)}">
+${esc(injuryLabel(p.status))}</span>
+${esc(p.name)}</p>`).join('')||
+'<small>Sin incidencias en el registro recibido</small>'}</div>`;
+}
+
 function statsBlock(name,s){
 if(!s)return '<p>Sin datos disponibles</p>';
 return `<div>
 <b>${esc(name)}</b>
 <p>${esc(s.wins)}/${esc(s.n)} victorias</p>
-<p>Margen: <b>${signed(s.mean)}</b></p>
+<p>Margen medio: <b>${signed(s.mean)}</b></p>
+<p>Margen ajustado: ${signed(s.adjusted_mean)}</p>
+<p>Descanso estimado: ${number(s.rest_hours)} h</p>
 ${form(s.last5)}
 </div>`;
 }
@@ -190,24 +250,60 @@ return `<article class="game">
 <div class="score">${done?esc(g[3])+' – '+esc(g[4]):esc(g[5]||'—')}</div>
 <div>${logo(g[2])}<div class="teamname">${esc(g[2])}</div><small>Local</small></div>
 </div>
+
 ${valid?`<div class="prediction">
 <div class="badge">PRONÓSTICO EXPERIMENTAL</div>
-<b>${esc(r.winner)} +${number(Math.abs(r.home_margin))}</b>
+<h2 class="green">${esc(r.winner)} +${number(Math.abs(r.home_margin))}</h2>
 <p>Margen estimado de victoria</p>
+
+${r.projected_away!=null&&r.projected_home!=null?
+`<div class="projected">${esc(r.projected_away)} – ${esc(r.projected_home)}</div>
+<small>Marcador proyectado aproximado</small>`:''}
+
 ${result}
+
 ${details?`<hr>
 <div class="compare">
 ${statsBlock(g[1],r.away)}
 ${statsBlock(g[2],r.home)}
 </div>
+
 <h3>Forma reciente</h3>
 <small>${esc(g[1])}</small>
 ${bars(r.away?.last5)}
 <small>${esc(g[2])}</small>
 ${bars(r.home?.last5)}
+
+${r.h2h?`<h3>Enfrentamientos directos</h3>
+<p>Partidos disponibles: ${esc(r.h2h.n)}</p>
+<p>Margen medio desde la perspectiva local:
+${signed(r.h2h.mean)}</p>`:''}
+
+${r.factors?`<h3>Factores del pronóstico</h3>
+${Object.entries(r.factors).map(([k,v])=>
+`<p>${esc(({
+recent_form:'Forma reciente',
+venue:'Local y visitante',
+rest:'Descanso',
+h2h:'Enfrentamientos directos',
+home_advantage:'Ventaja de campo'
+})[k]||k)}: ${signed(v)}</p>`).join('')}
+<small>Valores positivos favorecen al local.</small>`:''}
+
+<hr>
 <small>Registro: ${esc(stamp(r.created))}</small>
-<br><small>Modelo: ${esc(r.model||'No identificado')}</small>`:''}
+<br><small>Modelo: ${esc(r.model||'No identificado')}</small>
+<p>Las lesiones todavía no intervienen en el cálculo.</p>
+`:''}
 </div>`:'<small>Sin pronóstico previo válido registrado.</small>'}
+
+${details&&!done?`<h3>Disponibilidad actual</h3>
+<small>Parte actual, no histórico del momento del pronóstico.</small>
+<div class="compare">
+<div><b>${esc(g[1])}</b>${injuryMini(g[1])}</div>
+<div><b>${esc(g[2])}</b>${injuryMini(g[2])}</div>
+</div>`:''}
+
 </article>`;
 }
 
@@ -215,17 +311,125 @@ function summary(){
 const games=(d.games||[]).filter(g=>g[0]===date);
 const audit=d.audit||[];
 const hits=audit.filter(a=>a.hit).length;
+const report=d.injuries||{};
+const injuries=Object.values(report.teams||{})
+.reduce((s,a)=>s+a.length,0);
+
 document.getElementById('summary').innerHTML=`
 <div class="metric"><small>Partidos de la fecha</small><b>${games.length}</b></div>
-<div class="metric"><small>Equipos analizados</small><b>${Object.keys(d.teams||{}).length}</b></div>
+<div class="metric"><small>Pronósticos registrados</small><b>${Object.keys(d.predictions||{}).length}</b></div>
 <div class="metric"><small>Acierto histórico</small><b class="green">${audit.length?(100*hits/audit.length).toFixed(1)+'%':'—'}</b><small>${audit.length} evaluados</small></div>
-<div class="metric"><small>Error medio de margen</small><b>${audit.length?number(audit.reduce((s,a)=>s+a.error,0)/audit.length):'—'}</b></div>`;
+<div class="metric"><small>Jugadores en parte médico</small><b class="yellow">${report.available?injuries:'—'}</b></div>`;
+}
+
+function renderPlayers(){
+const report=d.injuries||{};
+
+if(!report.available){
+main.innerHTML=`<h2>Jugadores y bajas</h2>
+<div class="panel">
+<p class="yellow">Información de lesiones no disponible.</p>
+<p>${esc(report.error||'Pendiente de actualización')}</p>
+</div>`;
+return;
+}
+
+const teams=Object.entries(report.teams||{});
+const count=teams.reduce((s,[n,p])=>s+p.length,0);
+
+main.innerHTML=`
+<h2>Centro de disponibilidad NBA</h2>
+
+<div class="grid">
+<div class="metric"><small>Jugadores registrados</small><b>${count}</b></div>
+<div class="metric"><small>Equipos con registros</small><b>${teams.length}/30</b></div>
+</div>
+
+<div class="panel">
+<p class="green">Fuente ESPN disponible</p>
+<small>Consulta: ${esc(stamp(report.checked))}</small>
+<p>Los equipos ausentes del informe no se consideran automáticamente libres de lesiones.</p>
+<p>Las bajas todavía no modifican el pronóstico.</p>
+</div>
+
+<div class="filters">
+<input id="searchPlayer" type="search"
+placeholder="Buscar jugador o equipo..."
+oninput="filterPlayers()">
+
+<select id="statusFilter" onchange="filterPlayers()">
+<option value="">Todos los estados</option>
+${[...new Set(teams.flatMap(([n,p])=>p.map(x=>x.status||'Unknown')))].sort().map(s=>
+`<option value="${esc(s)}">${esc(injuryLabel(s))}</option>`).join('')}
+</select>
+</div>
+
+<div id="playerList"></div>
+
+<p><a href="https://www.espn.com/nba/injuries">Consultar ESPN</a></p>
+<p><a href="https://official.nba.com/">Consultar partes oficiales NBA</a></p>`;
+
+filterPlayers();
+}
+
+function filterPlayers(){
+const q=document.getElementById('searchPlayer').value.toLowerCase();
+const status=document.getElementById('statusFilter').value;
+
+const teams=Object.entries(d.injuries?.teams||{}).sort(
+(a,b)=>a[0].localeCompare(b[0]));
+
+let html='';
+
+for(const [team,players] of teams){
+const selected=players.filter(p=>
+(!status||(p.status||'Unknown')===status)&&
+(team+' '+p.name).toLowerCase().includes(q));
+
+if(!selected.length)continue;
+
+html+=`<div class="team">
+<div class="teamhead">
+${logo(team)}
+<div><b>${esc(team)}</b>
+<br><small>${selected.length} registros</small></div>
+</div>
+
+${selected.map(p=>`<div class="player">
+<div class="playerhead">
+
+${p.id&&/^\d+$/.test(String(p.id))?
+`<img class="avatar"
+src="https://a.espncdn.com/i/headshots/nba/players/full/${p.id}.png"
+alt="" loading="lazy"
+onerror="this.style.display='none'">`:''}
+
+<div>
+<b>${esc(p.name||'Jugador no identificado')}</b>
+<br><span class="tag ${injuryClass(p.status)}">
+${esc(injuryLabel(p.status))}
+</span>
+</div>
+</div>
+
+<p>Lesión: ${esc(p.type||'No especificada')}</p>
+<small>${esc(p.description||'Sin descripción adicional')}</small>
+<p>Fecha del registro: ${esc(stamp(p.date))}</p>
+<p>Regreso estimado: ${esc(stamp(p.return_date))}</p>
+</div>`).join('')}
+</div>`;
+}
+
+document.getElementById('playerList').innerHTML=
+html||'<div class="panel">No hay registros que coincidan.</div>';
 }
 
 function show(t){
 tab=t;
+
 document.querySelectorAll('nav button').forEach(b=>
 b.classList.toggle('active',b.dataset.tab===t));
+
 summary();
 
 const games=d.games||[];
@@ -233,13 +437,14 @@ const audit=d.audit||[];
 
 if(t==='games'||t==='pred'){
 const list=games.filter(g=>g[0]===date);
+
 main.innerHTML=`
 <div class="toolbar">
 <h2>${t==='games'?'Jornada NBA':'Pronósticos del modelo'}</h2>
 <input type="date" value="${esc(date)}"
 onchange="date=this.value;show(tab)">
 </div>
-${t==='pred'?'<p>Estimaciones experimentales de ganador y margen. No son probabilidades calibradas.</p>':''}
+${t==='pred'?'<p>Estimaciones experimentales. Sin probabilidades calibradas.</p>':''}
 <div class="games">
 ${list.map(g=>gameCard(g,t==='pred')).join('')||
 '<div class="panel">Sin partidos para esta fecha.</div>'}
@@ -249,8 +454,10 @@ ${list.map(g=>gameCard(g,t==='pred')).join('')||
 if(t==='teams'){
 const teams=Object.entries(d.teams||{}).sort((a,b)=>
 (b[1].mean??-Infinity)-(a[1].mean??-Infinity));
+
 main.innerHTML=`<h2>Ranking de rendimiento reciente</h2>
-<p>Ordenado por margen medio de los últimos diez partidos disponibles. No es la clasificación oficial NBA.</p>
+<p>Ordenado por margen medio de los últimos diez partidos. No es la clasificación oficial.</p>
+
 ${teams.map(([name,s],i)=>`
 <div class="team">
 <div class="teamhead">
@@ -259,19 +466,31 @@ ${logo(name)}
 <div><b>${esc(name)}</b><br>
 <small>${s.wins}/${s.n} victorias</small></div>
 </div>
+
 <h3 class="${s.mean>=0?'green':'red'}">
 ${signed(s.mean)} puntos de margen medio</h3>
-<small>Últimos ${s.n} partidos · antiguo a reciente</small>
+
 ${bars(s.last10)}
 <small>Últimos cinco partidos</small>
 ${form(s.last5)}
+
+<p>Puntos anotados: ${number(s.points_for)}</p>
+<p>Puntos recibidos: ${number(s.points_against)}</p>
+<p>Margen ajustado por rival: ${signed(s.adjusted_mean)}</p>
+<p>Margen local: ${signed(s.home_margin)}</p>
+<p>Margen visitante: ${signed(s.away_margin)}</p>
 <p>Último partido: ${esc(s.last_date||'—')}</p>
+
+<h3>Disponibilidad actual</h3>
+${injuryMini(name)}
 </div>`).join('')}`;
 }
 
 if(t==='audit'){
 const hits=audit.filter(a=>a.hit).length;
+
 main.innerHTML=`<h2>Auditoría del modelo</h2>
+
 <div class="panel">
 <h3>Rendimiento acumulado</h3>
 <p>Predicciones evaluadas: <b>${audit.length}</b></p>
@@ -281,53 +500,74 @@ main.innerHTML=`<h2>Auditoría del modelo</h2>
 ${audit.length?number(100*hits/audit.length)+'%':'Sin muestra'}</p>
 <p>Error medio de margen:
 ${audit.length?number(audit.reduce((s,a)=>s+a.error,0)/audit.length)+' puntos':'Sin muestra'}</p>
-<p>Modelo experimental sin calibrar.</p>
 </div>
+
+<h2>Rendimiento por versión</h2>
+
+${Object.entries(d.audit_versions||{}).map(([v,s])=>`
+<div class="panel">
+<b>${esc(v)}</b>
+<p>Partidos evaluados: ${esc(s.games)}</p>
+<p>Aciertos: ${esc(s.hits)}</p>
+<p>Precisión: ${number(s.accuracy)}%</p>
+<p>Error medio: ${number(s.mae)} puntos</p>
+</div>`).join('')||'<p>Todavía no hay muestra evaluada.</p>'}
+
 <h2>Historial de evaluaciones</h2>
+
 ${audit.slice().reverse().map(a=>`
 <div class="panel">
-<b>${esc(a.game.split('|').join(' · '))}</b>
+<b>${esc(String(a.game).split('|').join(' · '))}</b>
 <p class="${a.hit?'green':'red'}">${a.hit?'✓ Acierto':'✗ Fallo'}</p>
-<p>Error de margen: ${number(a.error)} puntos</p>
+<p>Modelo: ${esc(a.model||'No identificado')}</p>
+<p>Margen local previsto: ${signed(a.predicted_margin)}</p>
+<p>Margen local real: ${signed(a.actual_margin)}</p>
+<p>Error: ${number(a.error)} puntos</p>
 </div>`).join('')||'<div class="panel">Todavía no hay pronósticos evaluados.</div>'}`;
 }
 
-if(t==='players'){
-main.innerHTML=`<h2>Jugadores y bajas</h2>
-<div class="panel">
-<h3>Integración pendiente</h3>
-<p>El motor actual no incorpora lesiones, restricciones de minutos ni estadísticas individuales.</p>
-<p><a href="https://official.nba.com/">Partes médicos oficiales NBA</a></p>
-<p><a href="https://www.nba.com/stats">Estadísticas NBA</a></p>
-<p><a href="https://www.espn.com/nba/injuries">Lesiones ESPN</a></p>
-</div>`;
-}
+if(t==='players')renderPlayers();
 
 if(t==='method'){
-main.innerHTML=`<h2>Metodología</h2>
+main.innerHTML=`
+<h2>Metodología y calidad de datos</h2>
+
 <div class="panel">
-<h3>Variables del modelo base</h3>
-<p>• Margen medio reciente.</p>
-<p>• Rendimiento de los últimos cinco y diez partidos.</p>
-<p>• Ventaja de campo.</p>
-<p>• Aproximación al descanso entre partidos.</p>
+<h3>Variables incorporadas al pronóstico 3.0</h3>
+<p>✓ Últimos cinco y diez partidos.</p>
+<p>✓ Ajuste aproximado por calidad del rival.</p>
+<p>✓ Rendimiento local y visitante.</p>
+<p>✓ Descanso estimado.</p>
+<p>✓ Enfrentamientos directos disponibles.</p>
+<p>✓ Ventaja de campo.</p>
 </div>
+
 <div class="panel">
-<h3>Variables pendientes</h3>
-<p>• Calidad de los rivales.</p>
-<p>• Offensive Rating y Defensive Rating.</p>
-<p>• Net Rating y Pace.</p>
-<p>• Rendimiento local y visitante.</p>
-<p>• Lesiones, quintetos y rotaciones.</p>
-<p>• Viajes y fatiga acumulada.</p>
-<p>• Enfrentamientos directos y emparejamientos tácticos.</p>
-<p>• Calibración histórica fuera de muestra.</p>
+<h3>Recopilación de datos 3.1</h3>
+<p>Lesiones y disponibilidad de jugadores.</p>
+<p class="${d.injuries?.available?'green':'yellow'}">
+${d.injuries?.available?'Fuente disponible':'Fuente no disponible'}
+</p>
+<p>El impacto de las lesiones todavía no se calcula.</p>
 </div>
+
+<div class="panel">
+<h3>Próximas integraciones</h3>
+<p>Offensive Rating, Defensive Rating y Net Rating.</p>
+<p>Pace y posesiones.</p>
+<p>Rebotes, triples y pérdidas.</p>
+<p>Impacto individual de las bajas.</p>
+<p>Viajes, quintetos y rotaciones.</p>
+<p>Revisión previa al partido.</p>
+<p>Calibración histórica.</p>
+</div>
+
 <div class="panel">
 <h3>Control de calidad</h3>
 <p>Versión de datos: ${esc(d.model_version||'No identificada')}</p>
-<p>Errores de actualización: ${(d.errors||[]).length}</p>
+<p>Errores de resultados: ${(d.errors||[]).length}</p>
 ${(d.errors||[]).map(e=>`<p class="red">${esc(e)}</p>`).join('')}
+<p>Error de lesiones: ${esc(d.injuries?.error||'Ninguno registrado')}</p>
 <p>Última actualización: ${esc(stamp(d.updated))}</p>
 </div>`;
 }
@@ -335,20 +575,28 @@ ${(d.errors||[]).map(e=>`<p class="red">${esc(e)}</p>`).join('')}
 
 async function load(){
 try{
-const r=await fetch('data.json?ts='+Date.now(),{cache:'no-store'});
+const r=await fetch('data.json?ts='+Date.now(),{
+cache:'no-store'
+});
+
 if(!r.ok)throw Error('HTTP '+r.status);
+
 d=await r.json();
 date=d.date||new Date().toISOString().slice(0,10);
+
 document.getElementById('status').textContent=
-'Fuente: ESPN · Actualizado: '+stamp(d.updated)+
-((d.errors||[]).length?' · Actualización parcial: '+d.errors.length+' errores':'')+
-' · Motor '+(d.model_version||'experimental');
+'ESPN · '+stamp(d.updated)+
+' · Motor '+(d.model_version||'experimental')+
+((d.errors||[]).length?' · Actualización parcial':'');
+
 show('games');
+
 }catch(e){
 document.getElementById('status').textContent=
 'Error al cargar los datos: '+e.message;
 }
 }
+
 load();
 </script>
 </body>
