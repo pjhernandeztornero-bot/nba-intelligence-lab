@@ -5,9 +5,11 @@ import datetime as dt
 import pathlib
 import statistics as st
 import time
+import unicodedata
+import re
 from zoneinfo import ZoneInfo
 
-VERSION = "3.3.1"
+VERSION = "3.3.2"
 TZ = ZoneInfo("Europe/Madrid")
 now = dt.datetime.now(TZ)
 
@@ -77,6 +79,33 @@ def start_time(g):
         g[0] + "T" +
         (g[5] if len(g) > 5 and g[5] else "00:00")
     ).replace(tzinfo=TZ)
+
+
+def normalize_name(value):
+    value = unicodedata.normalize(
+        "NFKD", str(value or "")
+    )
+
+    value = "".join(
+        c for c in value
+        if not unicodedata.combining(c)
+    )
+
+    return re.sub(
+        r"[^a-z0-9]", "", value.lower()
+    )
+
+
+def normalize_team(value):
+    value = normalize_name(value)
+
+    for team in sorted(
+        NBA_TEAMS, key=len, reverse=True
+    ):
+        if value.endswith(normalize_name(team)):
+            return team
+
+    return None
 
 
 # SCOREBOARD
@@ -253,10 +282,13 @@ def parse_team_summary(g, event_id, payload):
     }
 
 
-# PLAYER INTELLIGENCE 3.3.1
+# PLAYER INTELLIGENCE 3.3.2
 
 def parse_minutes(value):
     value = str(value).strip()
+
+    if value in ("--", "-", ""):
+        return 0.0
 
     if ":" in value:
         m, s = value.split(":")
@@ -301,7 +333,11 @@ def parse_player_summary(g, payload):
 
                 athlete = item.get("athlete") or {}
                 pid = str(athlete.get("id") or "")
-                name = athlete.get("displayName", "")
+                name = (
+                    athlete.get("displayName")
+                    or athlete.get("fullName")
+                    or ""
+                )
 
                 if not pid:
                     continue
@@ -375,16 +411,27 @@ def parse_player_summary(g, payload):
                         f"calculated={calculated_points}"
                     )
 
+                missing_minutes = (
+                    str(raw["MIN"]).strip()
+                    in ("--", "-", "")
+                )
+
+                nonzero_stats = any(
+                    x != 0 for x in (
+                        pts, reb, ast, steals,
+                        blocks, turnovers,
+                        fgm, fga, tpm, tpa, ftm, fta
+                    )
+                )
+
+                if missing_minutes and nonzero_stats:
+                    raise ValueError(
+                        f"{team} / {name}: "
+                        "Missing minutes with active statistics"
+                    )
+
                 participated = (
-                    minutes > 0
-                    or pts > 0
-                    or fga > 0
-                    or fta > 0
-                    or reb > 0
-                    or ast > 0
-                    or steals > 0
-                    or blocks > 0
-                    or turnovers > 0
+                    minutes > 0 or nonzero_stats
                 )
 
                 if not participated:
@@ -903,6 +950,84 @@ for team in sorted(NBA_TEAMS):
     player_profiles[team] = profiles
 
 
+# INJURY MATCHING 3.3.2
+
+def athlete_id(athlete):
+    pid = athlete.get("id")
+
+    if pid:
+        return str(pid)
+
+    for field in ("uid", "$ref"):
+        value = str(athlete.get(field) or "")
+
+        match = re.search(
+            r"(?:a:|athletes/)(\d+)", value
+        )
+
+        if match:
+            return match.group(1)
+
+    return ""
+
+
+def athlete_name(athlete):
+    return (
+        athlete.get("displayName")
+        or athlete.get("fullName")
+        or " ".join(
+            str(athlete.get(x) or "")
+            for x in ("firstName", "lastName")
+        ).strip()
+    )
+
+
+def match_injury_profile(team, athlete):
+    profiles = player_profiles.get(team, {})
+
+    pid = athlete_id(athlete)
+    name = athlete_name(athlete)
+    normalized = normalize_name(name)
+
+    if pid and pid in profiles:
+        profile = profiles[pid]
+
+        if (
+            normalized
+            and normalize_name(profile.get("name"))
+            and normalized != normalize_name(
+                profile.get("name")
+            )
+        ):
+            return None, "id_name_conflict"
+
+        return profile, "espn_id"
+
+    if not normalized:
+        return None, "missing_identity"
+
+    candidates = [
+        profile
+        for profile in profiles.values()
+        if normalize_name(
+            profile.get("name")
+        ) == normalized
+    ]
+
+    if len(candidates) == 1:
+        candidate = candidates[0]
+
+        if pid and str(candidate["id"]) != pid:
+            return None, "conflicting_id"
+
+        return candidate, "team_and_name"
+
+    if len(candidates) > 1:
+        return None, "ambiguous_name"
+
+    return None, "unmatched"
+
+
 # INJURY MODULE
 
 injury_url = BASE + "injuries"
@@ -915,6 +1040,9 @@ injury_report = {
     "error": None
 }
 
+injury_match_methods = {}
+unmatched_injury_examples = []
+
 try:
     payload = request_json(injury_url)
     groups = payload.get("injuries")
@@ -923,42 +1051,69 @@ try:
         raise ValueError("Unexpected injury data format")
 
     for group in groups:
-        team = group.get("displayName", "")
+        team_object = group.get("team") or {}
+
+        if not isinstance(team_object, dict):
+            team_object = {}
+
+        team = (
+            group.get("displayName")
+            or team_object.get("displayName")
+            or team_object.get("shortDisplayName")
+            or ""
+        )
 
         if not team:
             continue
 
-        players = []
-
-        short_team = next(
-            (
-                t for t in sorted(
-                    NBA_TEAMS, key=len, reverse=True
-                )
-                if team == t or team.endswith(" " + t)
-            ),
-            None
+        short_team = normalize_team(
+            team_object.get("shortDisplayName")
+            or team
         )
+
+        players = []
 
         for item in group.get("injuries", []):
             athlete = item.get("athlete") or {}
             details = item.get("details") or {}
 
-            pid = str(athlete.get("id") or "")
+            pid = athlete_id(athlete)
+            name = athlete_name(athlete)
 
-            profile = player_profiles.get(
-                short_team, {}
-            ).get(pid)
+            profile, match_method = match_injury_profile(
+                short_team, athlete
+            )
+
+            injury_match_methods[match_method] = (
+                injury_match_methods.get(match_method, 0) + 1
+            )
+
+            if profile is None:
+                if len(unmatched_injury_examples) < 10:
+                    unmatched_injury_examples.append({
+                        "team": team,
+                        "normalized_team": short_team,
+                        "name": name,
+                        "id": pid,
+                        "method": match_method,
+                        "available_athlete_fields": sorted(
+                            athlete.keys()
+                        )
+                    })
 
             players.append({
-                "name": athlete.get("displayName", ""),
-                "id": athlete.get("id"),
+                "name": name,
+                "id": pid or None,
                 "status": item.get("status", "Unknown"),
                 "date": item.get("date"),
                 "description": item.get("longComment", ""),
                 "type": details.get("type"),
                 "return_date": details.get("returnDate"),
                 "profile_matched": profile is not None,
+                "match_method": match_method,
+                "matched_profile_id": (
+                    profile["id"] if profile else None
+                ),
                 "role": profile["role"] if profile else None,
                 "importance_index": (
                     profile["importance_index"]
@@ -1228,6 +1383,8 @@ player_quality = {
     "injury_match_pct": ratio(
         100 * matched_injuries, len(injury_records)
     ),
+    "injury_match_methods": injury_match_methods,
+    "unmatched_injury_examples": unmatched_injury_examples,
     "errors": player_errors,
     "experimental_importance_index": True,
     "used_in_prediction": False
@@ -1246,11 +1403,11 @@ out = {
     "errors": errors,
     "model_version": VERSION if not errors else old.get("model_version"),
     "injuries": injury_report,
-    "injury_module_version": "3.1",
+    "injury_module_version": "3.3.2",
     "advanced_initialized": not errors,
     "advanced_module_version": "3.2",
     "advanced_quality": advanced_quality,
-    "player_module_version": "3.3.1",
+    "player_module_version": VERSION,
     "player_quality": player_quality,
     "player_profiles": player_profiles,
     "player_boxscores": player_boxscores,
@@ -1277,7 +1434,8 @@ print("Total covered games:", covered_games)
 print("Advanced coverage:", advanced_quality["coverage_pct"])
 print("Advanced errors:", advanced_errors[:5])
 print("Total advanced errors:", len(advanced_errors))
-print("----- PLAYER INTELLIGENCE 3.3.1 -----")
+
+print("----- PLAYER INTELLIGENCE 3.3.2 -----")
 print("New player boxscores:", players_downloaded)
 print("Player boxscore attempts:", players_attempted)
 print("Player covered games:", covered_player_games)
@@ -1288,4 +1446,11 @@ print("Total injury records:", len(injury_records))
 print("Injury match percentage:", player_quality["injury_match_pct"])
 print("Player errors:", player_errors[:5])
 print("Total player errors:", len(player_errors))
+
+print("----- INJURY MATCH DIAGNOSTICS -----")
+print("Match methods:", injury_match_methods)
+
+for example in unmatched_injury_examples:
+    print("Unmatched injury:", example)
+
 print("Scoreboard errors:", errors)
