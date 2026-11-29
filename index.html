@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 3.5</title>
+<title>NBA Intelligence Lab 3.8</title>
 
 <style>
 :root{
@@ -90,7 +90,7 @@ summary{cursor:pointer;color:var(--blue)}
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<h1>NBA Intelligence Lab <span class="blue">3.5</span></h1>
+<h1>NBA Intelligence Lab <span class="blue">3.8</span></h1>
 <p>Advanced Analytics · Player Availability · Prediction Lab</p>
 </header>
 
@@ -914,6 +914,12 @@ null:100*p.recent_availability)}
 }).join('')||'<p>Sin registros disponibles.</p>';
 }
 
+let marketData=null, marketError='', marketFilters={game:'',metric:'',bookmaker:'',player:''}, marketPage=1;
+const marketLabels={points:'Puntos',rebounds:'Rebotes',assists:'Asistencias',pra:'Puntos + rebotes + asistencias'};
+function marketOptions(field,label){return `<select aria-label="${label}" onchange="marketFilters['${field}']=this.value;marketPage=1;marketResults()"><option value="">${label}</option>${[...new Set(marketData.comparisons.map(r=>r[field]))].sort().map(v=>`<option value="${esc(v)}" ${marketFilters[field]===v?'selected':''}>${esc(field==='metric'?marketLabels[v]||v:v)}</option>`).join('')}</select>`;}
+function marketView(){if(!marketData)return `<div class="panel"><h2>Cuotas a destacar</h2><p>${esc(marketError||'Datos no disponibles')}</p></div>`;return `<div class="panel"><h2>Cuotas a destacar</h2><p>Investigación experimental · Probabilidades sin calibrar, condicionadas a que el jugador participe. Datos históricos, no cuotas en directo ni recomendaciones.</p><p>Actualización: ${esc(stamp(marketData.updated))} · ${marketData.comparisons.length} comparaciones · ${marketData.quality?.matched_events??0} partidos · ${marketData.quality?.unmatched_player_pairs??0} pares sin coincidencia.</p><div class="grid">${marketOptions('game','Todos los partidos')}${marketOptions('metric','Todos los mercados')}${marketOptions('bookmaker','Todas las casas')}<input aria-label="Buscar jugador" placeholder="Buscar jugador" value="${esc(marketFilters.player)}" oninput="marketFilters.player=this.value;marketPage=1;marketResults()"></div></div><div id="marketResults"></div>`;}
+function marketResults(){const el=document.getElementById('marketResults');if(!el||!marketData)return;const f=marketFilters;const rows=marketData.comparisons.filter(r=>(!f.game||r.game===f.game)&&(!f.metric||r.metric===f.metric)&&(!f.bookmaker||r.bookmaker===f.bookmaker)&&String(r.player).toLowerCase().includes(f.player.toLowerCase())).sort((a,b)=>a.game.localeCompare(b.game)||a.player.localeCompare(b.player)||a.metric.localeCompare(b.metric)||a.line-b.line);const pages=Math.max(1,Math.ceil(rows.length/30));marketPage=Math.min(marketPage,pages);const percent=v=>Number.isFinite(v)?(100*v).toFixed(1)+' %':'—';el.innerHTML=`<p>${rows.length} comparaciones · Página ${marketPage} de ${pages}</p><div class="panel tablewrap"><table><thead><tr><th>Jugador / partido</th><th>Mercado</th><th>Línea</th><th>Casa</th><th>Modelo (más)</th><th>Mercado sin margen (más)</th><th>Diferencia (pp)</th><th>Muestra</th><th>Estado</th><th>Captura</th></tr></thead><tbody>${rows.slice((marketPage-1)*30,marketPage*30).map(r=>`<tr><td>${esc(r.player)}<br><small>${esc(r.game)}</small></td><td>${esc(marketLabels[r.metric]||r.metric)}</td><td>${num(r.line)}</td><td>${esc(r.bookmaker)}</td><td>${percent(r.model_over_probability)}</td><td>${percent(r.market_over_probability)}</td><td>${signed(r.difference_pp)}</td><td>${r.sample??'—'}</td><td>${esc(r.status||'unknown')}</td><td>${esc(stamp(r.captured))}</td></tr>`).join('')}</tbody></table>${rows.length?'':'<p>Sin coincidencias.</p>'}</div><div class="toolbar"><button ${marketPage<=1?'disabled':''} onclick="marketPage--;marketResults()">Anterior</button><button ${marketPage>=pages?'disabled':''} onclick="marketPage++;marketResults()">Siguiente</button></div>`;}
+
 const tabs={
 games:'Jornada',
 pred:'Pronósticos',
@@ -921,7 +927,8 @@ analytics:'Analytics',
 teams:'Equipos',
 audit:'Auditoría',
 players:'Jugadores',
-method:'Método'
+method:'Método',
+market:'Cuotas a destacar'
 };
 
 function show(t){
@@ -979,6 +986,8 @@ ${games.map(g=>gameCard(g,t==='pred')).join('')||
 
 </div>`;
 }
+
+if(t==='market'){main.innerHTML=marketView();marketResults();}
 
 if(t==='analytics')main.innerHTML=analytics();
 
@@ -1111,6 +1120,8 @@ try {
  individual=await pr.json();
  if(!individual.predictions)throw Error('Formato no reconocido');
 }catch(e){individual=null;individualError='Predicciones individuales no disponibles: '+e.message;}
+
+try{const mr=await fetch('market_comparison.json?ts='+Date.now(),{cache:'no-store'});if(!mr.ok)throw Error('HTTP '+mr.status);marketData=await mr.json();if(!Array.isArray(marketData.comparisons))throw Error('Formato no reconocido');}catch(e){marketData=null;marketError='Comparaciones no disponibles: '+e.message;}
 
 date=d.date||new Date().toISOString().slice(0,10);
 
