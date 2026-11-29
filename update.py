@@ -3,7 +3,6 @@ import json
 import urllib.request
 import datetime as dt
 import pathlib
-import math
 import statistics as st
 import time
 from zoneinfo import ZoneInfo
@@ -16,19 +15,21 @@ old = json.loads(p.read_text()) if p.exists() else {}
 games = {tuple(g[:3]): g for g in old.get("games", [])}
 predictions = old.get("predictions", {})
 errors = []
-VERSION = "3.0"
+VERSION = "3.1"
 
-def fetch(day):
-    url = (
-        "https://site.api.espn.com/apis/site/v2/"
-        "sports/basketball/nba/scoreboard?dates="
-        + day.strftime("%Y%m%d")
-    )
+BASE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
+
+def request_json(url):
     req = urllib.request.Request(
-        url, headers={"User-Agent": "NBA-Research-Lab/3.0"}
+        url, headers={"User-Agent": "Mozilla/5.0"}
     )
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)["events"]
+        return json.load(r)
+
+def fetch(day):
+    return request_json(
+        BASE + "scoreboard?dates=" + day.strftime("%Y%m%d")
+    )["events"]
 
 def mean(values, default=0):
     return st.mean(values) if values else default
@@ -40,7 +41,7 @@ def start_time(g):
         g[0] + "T" + (g[5] if len(g) > 5 and g[5] else "00:00")
     ).replace(tzinfo=TZ)
 
-days = 60 if old.get("model_version") != VERSION else 4
+days = 60 if not old.get("model_version") else 4
 
 for offset in range(-days, 4):
     day = now.date() + dt.timedelta(days=offset)
@@ -57,6 +58,7 @@ for offset in range(-days, 4):
             ).astimezone(TZ)
 
             done = c["status"]["type"]["completed"]
+
             g = [
                 str(t.date()),
                 a["team"]["shortDisplayName"],
@@ -171,6 +173,62 @@ def h2h(away, home, before):
         "mean": round(mean([margin(home, g) for g in r]), 2)
     }
 
+# PLAYER AVAILABILITY MODULE 3.1
+
+injury_url = BASE + "injuries"
+
+injury_report = {
+    "source": injury_url,
+    "checked": now.isoformat(),
+    "available": False,
+    "teams": {},
+    "error": None
+}
+
+try:
+    payload = request_json(injury_url)
+    groups = payload.get("injuries")
+
+    if not isinstance(groups, list):
+        raise ValueError("Unexpected injury data format")
+
+    if not groups:
+        raise ValueError("Empty injury report")
+
+    for group in groups:
+        team = group.get("displayName", "")
+
+        if not team:
+            continue
+
+        players = []
+
+        for item in group.get("injuries", []):
+            athlete = item.get("athlete") or {}
+            details = item.get("details") or {}
+
+            players.append({
+                "name": athlete.get("displayName", ""),
+                "id": athlete.get("id"),
+                "status": item.get("status", "Unknown"),
+                "date": item.get("date"),
+                "description": item.get("longComment", ""),
+                "type": details.get("type"),
+                "return_date": details.get("returnDate")
+            })
+
+        injury_report["teams"][team] = players
+
+    if not injury_report["teams"]:
+        raise ValueError("No team injury records found")
+
+    injury_report["available"] = True
+
+except Exception as exc:
+    injury_report["error"] = str(exc)
+
+# PREDICTION ENGINE
+
 for g in rows:
     k = "|".join(g[:3])
     start = start_time(g)
@@ -192,7 +250,9 @@ for g in rows:
 
     for s in (a, h):
         if s["rest_hours"] is not None:
-            s["rest_hours"] += (start - now).total_seconds() / 3600
+            s["rest_hours"] += (
+                start - now
+            ).total_seconds() / 3600
 
     recent = 0.65 * (strength(h) - strength(a))
 
@@ -255,6 +315,8 @@ for g in rows:
         "probability": None
     }
 
+# HISTORICAL AUDIT
+
 scored = []
 
 for g in finished:
@@ -276,7 +338,9 @@ for g in finished:
     scored.append({
         "game": k,
         "model": r.get("model", "baseline-2.0"),
-        "hit": r["winner"] == (g[2] if actual > 0 else g[1]),
+        "hit": r["winner"] == (
+            g[2] if actual > 0 else g[1]
+        ),
         "error": abs(r["home_margin"] - actual),
         "predicted_margin": r["home_margin"],
         "actual_margin": actual
@@ -286,6 +350,7 @@ audit_versions = {}
 
 for version in sorted({r["model"] for r in scored}):
     sample = [r for r in scored if r["model"] == version]
+
     audit_versions[version] = {
         "games": len(sample),
         "hits": sum(r["hit"] for r in sample),
@@ -294,6 +359,8 @@ for version in sorted({r["model"] for r in scored}):
         ),
         "mae": round(mean([r["error"] for r in sample]), 2)
     }
+
+# SAVE DATABASE
 
 out = {
     "date": str(now.date()),
@@ -304,12 +371,25 @@ out = {
     "audit_versions": audit_versions,
     "errors": errors,
     "model_version": VERSION if not errors else old.get("model_version"),
+    "injuries": injury_report,
+    "injury_module_version": "3.1",
     "teams": {
         t: stats(t, now)
-        for t in sorted({t for g in rows for t in g[1:3]})
+        for t in sorted({
+            t for g in rows for t in g[1:3]
+        })
     }
 }
 
 tmp = p.with_suffix(".tmp")
 tmp.write_text(json.dumps(out, ensure_ascii=False))
 tmp.replace(p)
+
+print("NBA Intelligence Lab", VERSION)
+print("Games:", len(rows))
+print("Predictions:", len(predictions))
+print("Evaluated predictions:", len(scored))
+print("Injury data available:", injury_report["available"])
+print("Teams with injury records:", len(injury_report["teams"]))
+print("Injury error:", injury_report["error"])
+print("Scoreboard errors:", errors)
