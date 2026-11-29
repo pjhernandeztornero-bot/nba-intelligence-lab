@@ -1,32 +1,315 @@
-import json, urllib.request, datetime as dt, pathlib, math, statistics as st, time
+
+import json
+import urllib.request
+import datetime as dt
+import pathlib
+import math
+import statistics as st
+import time
 from zoneinfo import ZoneInfo
-TZ=ZoneInfo('Europe/Madrid'); now=dt.datetime.now(TZ); p=pathlib.Path('data.json')
-old=json.loads(p.read_text()) if p.exists() else {}; games={tuple(g[:3]):g for g in old.get('games',[])}; predictions=old.get('predictions',{}); errors=[]
+
+TZ = ZoneInfo("Europe/Madrid")
+now = dt.datetime.now(TZ)
+p = pathlib.Path("data.json")
+old = json.loads(p.read_text()) if p.exists() else {}
+
+games = {tuple(g[:3]): g for g in old.get("games", [])}
+predictions = old.get("predictions", {})
+errors = []
+VERSION = "3.0"
+
 def fetch(day):
- url='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+day.strftime('%Y%m%d')
- with urllib.request.urlopen(url,timeout=25) as r: return json.load(r)['events']
-for offset in range(-45 if not old.get('model_version') else -3,4):
- day=now.date()+dt.timedelta(days=offset)
- try:
-  for e in fetch(day):
-   c=e['competitions'][0]; a=next(x for x in c['competitors'] if x['homeAway']=='away'); h=next(x for x in c['competitors'] if x['homeAway']=='home'); t=dt.datetime.fromisoformat(e['date'].replace('Z','+00:00')).astimezone(TZ); done=c['status']['type']['completed']; g=[str(t.date()),a['team']['shortDisplayName'],h['team']['shortDisplayName'],int(a['score']) if done else None,int(h['score']) if done else None,t.strftime('%H:%M'),t.isoformat()]; games[tuple(g[:3])]=g
- except Exception as exc: errors.append(f'{day}: {exc}')
- time.sleep(.15)
-rows=sorted(games.values(),key=lambda g:(g[0],g[5] if len(g)>5 else '',g[1])); finished=[g for g in rows if g[3] is not None and g[4] is not None]
+    url = (
+        "https://site.api.espn.com/apis/site/v2/"
+        "sports/basketball/nba/scoreboard?dates="
+        + day.strftime("%Y%m%d")
+    )
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "NBA-Research-Lab/3.0"}
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)["events"]
+
+def mean(values, default=0):
+    return st.mean(values) if values else default
+
+def start_time(g):
+    if len(g) > 6 and g[6]:
+        return dt.datetime.fromisoformat(g[6])
+    return dt.datetime.fromisoformat(
+        g[0] + "T" + (g[5] if len(g) > 5 and g[5] else "00:00")
+    ).replace(tzinfo=TZ)
+
+days = 60 if old.get("model_version") != VERSION else 4
+
+for offset in range(-days, 4):
+    day = now.date() + dt.timedelta(days=offset)
+    try:
+        for e in fetch(day):
+            c = e["competitions"][0]
+            a = next(x for x in c["competitors"]
+                     if x["homeAway"] == "away")
+            h = next(x for x in c["competitors"]
+                     if x["homeAway"] == "home")
+
+            t = dt.datetime.fromisoformat(
+                e["date"].replace("Z", "+00:00")
+            ).astimezone(TZ)
+
+            done = c["status"]["type"]["completed"]
+            g = [
+                str(t.date()),
+                a["team"]["shortDisplayName"],
+                h["team"]["shortDisplayName"],
+                int(a["score"]) if done else None,
+                int(h["score"]) if done else None,
+                t.strftime("%H:%M"),
+                t.isoformat()
+            ]
+
+            games[tuple(g[:3])] = g
+
+    except Exception as exc:
+        errors.append(f"{day}: {exc}")
+
+    time.sleep(0.15)
+
+rows = sorted(games.values(), key=start_time)
+
+finished = [
+    g for g in rows
+    if g[3] is not None and g[4] is not None
+]
+
+def team_history(team, before):
+    return [
+        g for g in finished
+        if start_time(g) + dt.timedelta(hours=4) <= before
+        and team in g[1:3]
+    ]
+
+def points(team, g):
+    return (g[3], g[4]) if g[1] == team else (g[4], g[3])
+
+def margin(team, g):
+    pf, pa = points(team, g)
+    return pf - pa
+
+def opponent(team, g):
+    return g[2] if g[1] == team else g[1]
+
+def opponent_strength(team, before):
+    r = team_history(team, before)[-15:]
+    return mean([margin(team, g) for g in r]) * len(r) / (len(r) + 5)
+
 def stats(team, before):
- r=[g for g in finished if g[0]<before and team in g[1:3]][-10:]; margins=[g[3]-g[4] if g[1]==team else g[4]-g[3] for g in r]; return {'n':len(r),'wins':sum(m>0 for m in margins),'last5':margins[-5:],'last10':margins,'mean':round(st.mean(margins),2) if margins else None,'last_date':r[-1][0] if r else None}
+    history = team_history(team, before)
+    r = history[-10:]
+    margins = [margin(team, g) for g in r]
+
+    home = [g for g in history if g[2] == team][-10:]
+    away = [g for g in history if g[1] == team][-10:]
+
+    pf = [points(team, g)[0] for g in r]
+    pa = [points(team, g)[1] for g in r]
+
+    adjusted = [
+        margin(team, g) +
+        opponent_strength(opponent(team, g), start_time(g))
+        for g in r
+    ]
+
+    rest = (
+        (before - start_time(history[-1])).total_seconds() / 3600
+        if history else None
+    )
+
+    return {
+        "n": len(r),
+        "wins": sum(m > 0 for m in margins),
+        "last5": margins[-5:],
+        "last10": margins,
+        "mean": round(mean(margins), 2) if r else None,
+        "adjusted_mean": round(mean(adjusted), 2),
+        "adjusted_last5": round(mean(adjusted[-5:]), 2),
+        "points_for": round(mean(pf), 2),
+        "points_against": round(mean(pa), 2),
+        "home_margin": round(mean([margin(team, g) for g in home]), 2),
+        "away_margin": round(mean([margin(team, g) for g in away]), 2),
+        "home_n": len(home),
+        "away_n": len(away),
+        "rest_hours": round(rest, 1) if rest is not None else None,
+        "last_date": r[-1][0] if r else None
+    }
+
+def strength(s):
+    return (
+        0.60 * s["adjusted_mean"]
+        + 0.40 * s["adjusted_last5"]
+    )
+
+def fatigue(s):
+    hours = s["rest_hours"]
+    if hours is None:
+        return 0
+    if hours < 26:
+        return -2
+    if hours < 40:
+        return -0.5
+    return 0
+
+def h2h(away, home, before):
+    r = [
+        g for g in finished
+        if start_time(g) + dt.timedelta(hours=4) <= before
+        and set(g[1:3]) == {away, home}
+    ][-3:]
+
+    return {
+        "n": len(r),
+        "home_wins": sum(margin(home, g) > 0 for g in r),
+        "mean": round(mean([margin(home, g) for g in r]), 2)
+    }
+
 for g in rows:
- k='|'.join(g[:3]); start=dt.datetime.fromisoformat(g[6]) if len(g)>6 else None
- if g[3] is not None or not start or start<=now or k in predictions or errors: continue
- a,h=stats(g[1],g[0]),stats(g[2],g[0]);
- if min(a['n'],h['n'])<5: continue
- def strength(s): return .6*s['mean']+.4*st.mean(s['last5'])
- def rest(s): return (dt.date.fromisoformat(g[0])-dt.date.fromisoformat(s['last_date'])).days
- margin=round(.65*(strength(h)-strength(a))+2+1.5*((rest(a)==1)-(rest(h)==1)),1)
- predictions[k]={'created':now.isoformat(),'winner':g[2] if margin>=0 else g[1],'home_margin':margin,'away':a,'home':h,'model':'baseline-2.0'}
-scored=[]
+    k = "|".join(g[:3])
+    start = start_time(g)
+
+    if (
+        g[3] is not None
+        or start <= now
+        or k in predictions
+        or errors
+        or len(g) < 7
+    ):
+        continue
+
+    a = stats(g[1], now)
+    h = stats(g[2], now)
+
+    if min(a["n"], h["n"]) < 5:
+        continue
+
+    for s in (a, h):
+        if s["rest_hours"] is not None:
+            s["rest_hours"] += (start - now).total_seconds() / 3600
+
+    recent = 0.65 * (strength(h) - strength(a))
+
+    venue = 0.15 * (
+        (h["home_margin"] - h["mean"]) *
+        h["home_n"] / (h["home_n"] + 5)
+        -
+        (a["away_margin"] - a["mean"]) *
+        a["away_n"] / (a["away_n"] + 5)
+    )
+
+    rest = fatigue(h) - fatigue(a)
+    direct = h2h(g[1], g[2], now)
+
+    direct_effect = (
+        0.08 * max(-15, min(15, direct["mean"]))
+        * direct["n"] / 3
+    )
+
+    home_advantage = 2.0
+
+    estimate = round(
+        recent + venue + rest
+        + direct_effect + home_advantage, 1
+    )
+
+    total = (
+        a["points_for"] + a["points_against"]
+        + h["points_for"] + h["points_against"]
+    ) / 2
+
+    home_score = round((total + estimate) / 2)
+    away_score = round((total - estimate) / 2)
+
+    if home_score == away_score:
+        if estimate >= 0:
+            home_score += 1
+        else:
+            away_score += 1
+
+    predictions[k] = {
+        "created": now.isoformat(),
+        "winner": g[2] if estimate >= 0 else g[1],
+        "home_margin": estimate,
+        "away": a,
+        "home": h,
+        "model": "advanced-3.0",
+        "projected_away": away_score,
+        "projected_home": home_score,
+        "projected_total": away_score + home_score,
+        "h2h": direct,
+        "factors": {
+            "recent_form": round(recent, 2),
+            "venue": round(venue, 2),
+            "rest": round(rest, 2),
+            "h2h": round(direct_effect, 2),
+            "home_advantage": home_advantage
+        },
+        "injuries_verified": False,
+        "probability": None
+    }
+
+scored = []
+
 for g in finished:
- k='|'.join(g[:3]); r=predictions.get(k)
- if r: scored.append({'game':k,'hit':r['winner']==(g[2] if g[4]>g[3] else g[1]),'error':abs(r['home_margin']-(g[4]-g[3]))})
-out={'date':str(now.date()),'updated':now.isoformat(),'games':rows,'predictions':predictions,'audit':scored,'errors':errors,'model_version':'2.0' if not errors else old.get('model_version'),'teams':{t:stats(t,str(now.date()+dt.timedelta(days=1))) for t in sorted({t for g in rows for t in g[1:3]})}}
-tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(out,ensure_ascii=False)); tmp.replace(p)
+    k = "|".join(g[:3])
+    r = predictions.get(k)
+
+    if not r or len(g) < 7:
+        continue
+
+    try:
+        created = dt.datetime.fromisoformat(r["created"])
+        if created >= start_time(g):
+            continue
+    except (ValueError, KeyError, TypeError):
+        continue
+
+    actual = g[4] - g[3]
+
+    scored.append({
+        "game": k,
+        "model": r.get("model", "baseline-2.0"),
+        "hit": r["winner"] == (g[2] if actual > 0 else g[1]),
+        "error": abs(r["home_margin"] - actual),
+        "predicted_margin": r["home_margin"],
+        "actual_margin": actual
+    })
+
+audit_versions = {}
+
+for version in sorted({r["model"] for r in scored}):
+    sample = [r for r in scored if r["model"] == version]
+    audit_versions[version] = {
+        "games": len(sample),
+        "hits": sum(r["hit"] for r in sample),
+        "accuracy": round(
+            100 * mean([int(r["hit"]) for r in sample]), 2
+        ),
+        "mae": round(mean([r["error"] for r in sample]), 2)
+    }
+
+out = {
+    "date": str(now.date()),
+    "updated": now.isoformat(),
+    "games": rows,
+    "predictions": predictions,
+    "audit": scored,
+    "audit_versions": audit_versions,
+    "errors": errors,
+    "model_version": VERSION if not errors else old.get("model_version"),
+    "teams": {
+        t: stats(t, now)
+        for t in sorted({t for g in rows for t in g[1:3]})
+    }
+}
+
+tmp = p.with_suffix(".tmp")
+tmp.write_text(json.dumps(out, ensure_ascii=False))
+tmp.replace(p)
