@@ -39,10 +39,13 @@ jobs:
       - name: Threshold Probability Engine 3.6.1
         run: python probability_engine_v361.py
 
+      - name: Advanced Probability Engine 3.6.2
+        run: python threshold_probability_v36_2.py
+
       - name: Save NBA data
         run: |
           git config user.name "NBA Intelligence Bot"
           git config user.email "nba-bot@users.noreply.github.com"
-          git add data.json player_predictions.json probability_data.json threshold_probabilities.json
-          git diff --cached --quiet || git commit -m "Update NBA predictions and threshold probabilities"
+          git add data.json player_predictions.json probability_data.json threshold_probabilities.json threshold_probabilities_v362.json
+          git diff --cached --quiet || git commit -m "Update NBA predictions and advanced probabilities"
           git push
