@@ -1,63 +1,50 @@
 name: NBA Intelligence Update
-
 on:
   schedule:
     - cron: '0 */3 * * *'
   workflow_dispatch:
-
 permissions:
   contents: write
-
 concurrency:
   group: nba-intelligence-update
   cancel-in-progress: false
-
 jobs:
   update:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
       - name: Update NBA data
         run: python update.py
-
       - name: Team Prediction Engine 3.4
         run: python prediction_v34.py
-
       - name: Player Prediction Engine 3.5
         run: python player_prediction_v35.py
-
       - name: Probability Engine 3.6
         run: python probability_v36.py
-
       - name: Threshold Probability Engine 3.6.1
         run: python probability_engine_v361.py
-
       - name: Advanced Probability Engine 3.6.2
         run: python threshold_probability_v36_2.py
-
       - name: Market Intelligence Engine 3.7
         if: ${{ false }}
         continue-on-error: true
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python market_v37.py
-
       - name: Market Comparison Engine 3.7.2
         run: python market_comparison_v372.py
-
+      - name: Daily Audit Engine 3.9
+        run: python market_audit_v39.py
       - name: Save NBA data
         run: |
           git config user.name "NBA Intelligence Bot"
           git config user.email "nba-bot@users.noreply.github.com"
-          git add data.json player_predictions.json probability_data.json threshold_probabilities.json threshold_probabilities_v362.json market_comparison.json
+          git add data.json player_predictions.json probability_data.json threshold_probabilities.json threshold_probabilities_v362.json market_comparison.json market_audit.json
           if [ -f market_data.json ]; then
             git add market_data.json
           fi
-          git diff --cached --quiet || git commit -m "Update NBA predictions and market comparisons"
+          git diff --cached --quiet || git commit -m "Update NBA predictions and daily audit"
           git push
