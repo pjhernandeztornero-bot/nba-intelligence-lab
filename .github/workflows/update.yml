@@ -1,3 +1,4 @@
+
 name: NBA Intelligence Update
 
 on:
@@ -7,6 +8,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: nba-intelligence-update
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -19,13 +24,19 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Update NBA Intelligence 3.4
+      - name: Update NBA data
+        run: python update.py
+
+      - name: Team Prediction Engine 3.4
         run: python prediction_v34.py
+
+      - name: Player Prediction Engine 3.5
+        run: python player_prediction_v35.py
 
       - name: Save NBA data
         run: |
           git config user.name "NBA Intelligence Bot"
           git config user.email "nba-bot@users.noreply.github.com"
-          git add data.json
-          git diff --cached --quiet || git commit -m "Update NBA Intelligence 3.4"
+          git add data.json player_predictions.json
+          git diff --cached --quiet || git commit -m "Update NBA team and player predictions"
           git push
