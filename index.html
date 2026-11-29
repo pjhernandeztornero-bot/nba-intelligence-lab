@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 3.8.1</title>
+<title>NBA Intelligence Lab 3.9</title>
 
 <style>
 :root{
@@ -91,7 +91,7 @@ summary{cursor:pointer;color:var(--blue)}
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<h1>NBA Intelligence Lab <span class="blue">3.8.1</span></h1>
+<h1>NBA Intelligence Lab <span class="blue">3.9</span></h1>
 <p>Advanced Analytics · Player Availability · Prediction Lab</p>
 </header>
 
@@ -930,6 +930,17 @@ function marketSummary(rows){
 function marketResults(){const el=document.getElementById('marketResults');if(!el||!marketData)return;const f=marketFilters;const rows=marketData.comparisons.filter(r=>(!f.game||r.game===f.game)&&(!f.metric||r.metric===f.metric)&&(!f.bookmaker||r.bookmaker===f.bookmaker)&&String(r.player).toLowerCase().includes(f.player.toLowerCase()));const groups=new Map();for(const r of rows){const k=JSON.stringify([r.game,r.player_id]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}const cards=[...groups.values()].sort((a,b)=>a[0].game.localeCompare(b[0].game)||a[0].player.localeCompare(b[0].player));const pages=Math.max(1,Math.ceil(cards.length/12));marketPage=Math.min(marketPage,pages);const pct=v=>Number.isFinite(v)?(100*v).toFixed(1)+' %':'—';el.innerHTML=`${marketSummary(rows)}<p>${cards.length} jugadores por partido · ${rows.length} comparaciones · Página ${marketPage} de ${pages}</p>${cards.slice((marketPage-1)*12,marketPage*12).map(rs=>{const r=rs[0];return `<article class="panel marketcard"><h3>${esc(r.player)}</h3><small>${esc(marketGame(r.game))}</small>${Object.keys(marketLabels).filter(m=>rs.some(x=>x.metric===m)).map(m=>{const ms=rs.filter(x=>x.metric===m);return `<details><summary>${esc(marketLabels[m])} · ${ms.length} comparaciones</summary>${ms.sort((a,b)=>a.line-b.line||a.bookmaker.localeCompare(b.bookmaker)||Date.parse(b.captured)-Date.parse(a.captured)).map(x=>`<div class="marketline"><b>Más de ${num(x.line)}</b> · ${esc(x.bookmaker)}<p>Proyección histórica asociada: ${marketProjection(x)}</p><div class="marketpair"><div><small>Modelo</small><strong>${pct(x.model_over_probability)}</strong></div><div><small>Mercado sin margen</small><strong>${pct(x.market_over_probability)}</strong></div></div><p>Diferencia: ${signed(x.difference_pp)} pp · Muestra: ${esc(x.sample)} · Estado: ${esc(x.status||'desconocido')}</p><small>Captura: ${esc(stamp(x.captured))} · Modelo: ${esc(stamp(x.model_created))}</small></div>`).join('')}</details>`;}).join('')}</article>`;}).join('')||'<p>Sin coincidencias.</p>'}<div class="toolbar"><button ${marketPage<=1?'disabled':''} onclick="marketPage--;marketResults()">Anterior</button><button ${marketPage>=pages?'disabled':''} onclick="marketPage++;marketResults()">Siguiente</button></div>`;}
 
 
+let dailyAudit=null, dailyAuditError='', auditDay='';
+function dailyAuditView(){
+ if(!dailyAudit)return `<div class="panel"><h2>Auditoría por jornada</h2><p>${esc(dailyAuditError||'Pendiente de primera ejecución')}</p></div>`;
+ const days=Object.keys(dailyAudit.days||{}).sort().reverse();
+ if(!days.length)return '<div class="panel">Sin jornadas registradas.</div>';
+ if(!days.includes(auditDay))auditDay=days.find(k=>dailyAudit.days[k].final>0)||days[0];
+ const a=dailyAudit.days[auditDay]; const fmt=x=>Number.isFinite(x)?x.toFixed(3):'—';
+ const rows=Object.values(dailyAudit.forecasts||{}).filter(r=>r.game.startsWith(auditDay+'|')&&Number.isFinite(r.actual));
+ return `<div class="panel"><h2>Auditoría por jornada · 3.9</h2><select onchange="auditDay=this.value;show('audit')">${days.map(k=>`<option value="${esc(k)}" ${k===auditDay?'selected':''}>${esc(k)}</option>`).join('')}</select><p>Partidos finalizados: ${a.final}/${a.games} · Líneas sin evaluar: ${a.market_pending} · Proyecciones sin evaluar: ${a.projection_pending}</p><p>Primera captura previa al partido. Brier y MAE: menor es mejor. Sesgo positivo = sobreestimación. Las líneas de un mismo jugador no son independientes. Sin evaluar incluye ausencias y datos faltantes.</p><div class="tablewrap"><table><tr><th>Variable</th><th>Proyecciones</th><th>MAE</th><th>Sesgo</th><th>Líneas</th><th>Brier modelo</th><th>Brier mercado</th></tr>${Object.entries(a.metrics||{}).map(([k,v])=>`<tr><td>${esc(marketLabels[k]||k)}</td><td>${v.projection_n}</td><td>${fmt(v.mae)}</td><td>${fmt(v.bias)}</td><td>${v.n}</td><td>${fmt(v.model_brier)}</td><td>${fmt(v.market_brier)}</td></tr>`).join('')}</table></div><details><summary>Resultados individuales (${rows.length})</summary><div class="tablewrap"><table><tr><th>Partido</th><th>Jugador</th><th>Variable</th><th>Previsto</th><th>Real</th><th>Error</th></tr>${rows.map(r=>`<tr><td>${esc(marketGame(r.game))}</td><td>${esc(r.player)}</td><td>${esc(marketLabels[r.metric]||r.metric)}</td><td>${fmt(r.projection)}</td><td>${r.actual}</td><td>${fmt(r.projection-r.actual)}</td></tr>`).join('')}</table></div></details><small>Actualizado: ${esc(stamp(dailyAudit.updated))} · Probabilidades experimentales</small></div>`;
+}
+
 const tabs={
 games:'Jornada',
 pred:'Pronósticos',
@@ -1001,7 +1012,7 @@ if(t==='market'){main.innerHTML=marketView();marketResults();}
 
 if(t==='analytics')main.innerHTML=analytics();
 
-if(t==='audit')main.innerHTML=audit()+playerAudit();
+if(t==='audit')main.innerHTML=dailyAuditView()+audit()+playerAudit();
 
 if(t==='players'){
 
@@ -1132,6 +1143,8 @@ try {
 }catch(e){individual=null;individualError='Predicciones individuales no disponibles: '+e.message;}
 
 try{const mr=await fetch('market_comparison.json?ts='+Date.now(),{cache:'no-store'});if(!mr.ok)throw Error('HTTP '+mr.status);marketData=await mr.json();if(!Array.isArray(marketData.comparisons))throw Error('Formato no reconocido');}catch(e){marketData=null;marketError='Comparaciones no disponibles: '+e.message;}
+
+try{const ar=await fetch('market_audit.json?ts='+Date.now(),{cache:'no-store'});if(!ar.ok)throw Error('HTTP '+ar.status);dailyAudit=await ar.json();if(!dailyAudit.days)throw Error('Formato no reconocido');}catch(e){dailyAudit=null;dailyAuditError='Auditoría pendiente: '+e.message;}
 
 date=d.date||new Date().toISOString().slice(0,10);
 
