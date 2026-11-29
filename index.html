@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 3.4.1</title>
+<title>NBA Intelligence Lab 3.5</title>
 
 <style>
 :root{
@@ -80,6 +80,8 @@ summary{cursor:pointer;color:var(--blue)}
 @media(min-width:750px){
 .games{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 }
+.playerforecast{border:1px solid #345d91;border-radius:12px;padding:12px;margin-top:16px;background:#101c30}
+.playerforecast summary{padding:8px 0}.playerforecast table{font-size:12px}.playerforecast td,.playerforecast th{padding:8px 5px}.playerforecast .avatar{width:36px;height:30px}.playerforecast .pname{white-space:normal;min-width:100px}.playerforecast .pdetail{white-space:normal;text-align:left}.playerforecast .pdetail table{white-space:nowrap}.playerforecast .pdetail td:first-child{text-align:left}.playerforecast .tablewrap{max-width:100%}
 </style>
 </head>
 
@@ -88,7 +90,7 @@ summary{cursor:pointer;color:var(--blue)}
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<h1>NBA Intelligence Lab <span class="blue">3.4.1</span></h1>
+<h1>NBA Intelligence Lab <span class="blue">3.5</span></h1>
 <p>Advanced Analytics · Player Availability · Prediction Lab</p>
 </header>
 
@@ -110,6 +112,7 @@ rankMetric='net_rating',
 teamA='Celtics',
 teamB='Lakers';
 
+let individual=null, individualError="";
 const main=document.getElementById('main');
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
@@ -423,6 +426,37 @@ comparison(r.away.advanced10,r.home.advanced10):''}
 </div>`;
 }
 
+
+const pfFields=[['minutes','MIN'],['points','PTS'],['rebounds','REB'],['assists','AST']];
+function pfSnapshot(g){
+ const entry=individual?.predictions?.[key(g)];
+ return (entry?.snapshots||[]).filter(s=>valid(s,g)).sort((a,b)=>new Date(b.created)-new Date(a.created))[0];
+}
+function pfStatus(p){
+ const status={out:'Baja',questionable:'En duda',doubtful:'Dudoso',probable:'Probable',available:'Disponible','day-to-day':'Día a día',unknown:'Sin estado confirmado'};
+ return status[p.status]||p.status||'Sin estado confirmado';
+}
+function pfDetail(p,a){
+ const fields=[...pfFields,['fga','TCA'],['fg_pct','TC%'],['ts_pct','TS%'],['tpa','3PA'],['starter_pct','Titular %']];
+ return `<details><summary>Estadísticas y factores</summary><div class="tablewrap"><table><thead><tr><th>Periodo</th><th>PJ</th>${fields.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead><tbody>${[['Histórico','season'],['Últimos 5','last5'],['Últimos 10','last10'],['Cancha','venue'],['Rival','h2h']].map(([l,k])=>`<tr><td>${l}</td><td>${p[k]?.n??0}</td>${fields.map(([f])=>`<td>${num(p[k]?.[f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <p>Estado: ${esc(pfStatus(p))} · Informe del equipo: ${p.injury_report_found?'disponible':'no verificado'} · Confianza heurística: ${esc(({low:'baja',moderate:'moderada',excluded:'excluido',insufficient_availability:'disponibilidad insuficiente'})[p.confidence]||'no disponible')}</p>
+ <p>Descanso ${num(p.rest_hours)} h · Ritmo ${p.pace_data_available?num(p.pace_factor):'sin datos'} · Defensa ${p.defense_data_available?num(p.defense_factor):'sin datos'} · Rebote ${num(p.rebound_factor)} · Ajuste rotación ${num(p.injury_rotation_factor)}</p>
+ ${a?`<div class="tablewrap"><table><tr><th>Variable</th><th>Previsto</th><th>Real</th><th>Error abs.</th></tr>${pfFields.map(([f,l])=>`<tr><td>${l}</td><td>${num(a.predicted?.[f])}</td><td>${num(a.actual?.[f])}</td><td>${a.errors?.[f]==null?'—':num(Math.abs(a.errors[f]))}</td></tr>`).join('')}</table></div>`:''}</details>`;
+}
+function playerForecast(g,detail){
+ const s=pfSnapshot(g);
+ if(!s)return `<div class="playerforecast"><b>Predicciones individuales</b><p>${individualError?esc(individualError):'Sin pronóstico individual previo válido para este partido.'}</p></div>`;
+ const rows=(individual.audit||[]).filter(a=>a.game===key(g)&&a.created===s.created);
+ return `<details class="playerforecast" ${detail?'open':''}><summary><b>Predicciones individuales · ${esc(s.model)}</b></summary><p>${esc(stamp(s.created))} · Condicionales a jugar; quintetos no confirmados. — significa sin proyección. Bajas marcadas con cero.</p>${['away','home'].map((side,i)=>{
+ const ps=s[side]||[];
+ return `<h3>${esc(g[i+1])} · ${i?'Local':'Visitante'}</h3><div class="tablewrap"><table><thead><tr><th>Jugador</th>${pfFields.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead><tbody>${ps.map(p=>{const a=rows.find(x=>String(x.id)===String(p.id)&&x.team===p.team);return `<tr><td class="pname"><div class="tableteam">${/^\d+$/.test(String(p.id))?`<img class="avatar" loading="lazy" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${p.id}.png" onerror="this.hidden=true">`:''}<span>${esc(p.name)}<br><small>${esc(pfStatus(p))}</small></span></div></td>${pfFields.map(([f])=>`<td class="blue">${num(p.projection?.[f])}</td>`).join('')}</tr><tr><td colspan="5" class="pdetail">${pfDetail(p,a)}</td></tr>`}).join('')}</tbody></table></div>${ps.length?'':'<p>Sin jugadores disponibles.</p>'}`;
+ }).join('')}<p>MIN: minutos · PTS: puntos · REB: rebotes · AST: asistencias. TCA: tiros de campo intentados. Pesos experimentales, sin calibración.</p></details>`;
+}
+function playerAudit(){
+ if(!individual)return `<div class="panel"><h2>Auditoría individual</h2><p>${esc(individualError||'Sin datos')}</p></div>`;
+ return `<div class="panel"><h2>Auditoría individual</h2><p>Última proyección previa al inicio; solo jugadores que disputaron minutos. Sesgo = previsto menos real.</p><div class="tablewrap"><table><tr><th>Variable</th><th>Muestra</th><th>Error medio abs.</th><th>Sesgo</th></tr>${pfFields.map(([f,l])=>{const a=individual.audit_summary?.[f]||{};return `<tr><td>${l}</td><td>${a.n??0}</td><td>${num(a.mae)}</td><td>${signed(a.bias)}</td></tr>`}).join('')}</table></div></div>`;
+}
+
 function gameCard(g,detail){
 
 let a=original()[key(g)];
@@ -465,6 +499,8 @@ ${logo(g[2])}
 ${forecast(a,g,false,detail)}
 
 ${forecast(b,g,true,detail)}
+
+${playerForecast(g,detail)}
 
 ${valid(a,g)&&valid(b,g)?`
 
@@ -946,7 +982,7 @@ ${games.map(g=>gameCard(g,t==='pred')).join('')||
 
 if(t==='analytics')main.innerHTML=analytics();
 
-if(t==='audit')main.innerHTML=audit();
+if(t==='audit')main.innerHTML=audit()+playerAudit();
 
 if(t==='players'){
 
@@ -1069,6 +1105,12 @@ cache:'no-store'
 if(!r.ok)throw Error('HTTP '+r.status);
 
 d=await r.json();
+try {
+ const pr=await fetch('player_predictions.json?ts='+Date.now(),{cache:'no-store'});
+ if(!pr.ok)throw Error('HTTP '+pr.status);
+ individual=await pr.json();
+ if(!individual.predictions)throw Error('Formato no reconocido');
+}catch(e){individual=null;individualError='Predicciones individuales no disponibles: '+e.message;}
 
 date=d.date||new Date().toISOString().slice(0,10);
 
@@ -1076,7 +1118,8 @@ document.getElementById('status').textContent=
 
 'ESPN · '+stamp(d.updated)+
 ' · Base '+(d.model_version||'—')+
-' · Motor '+(d.experimental_quality?.version||'no disponible');
+' · Motor '+(d.experimental_quality?.version||'no disponible')+
+' · Jugadores '+(individual?.version||'no disponible');
 
 show('games');
 
