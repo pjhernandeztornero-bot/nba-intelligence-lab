@@ -1,2 +1,2 @@
-# nba-intelligence-lab
-NBA Advanced Analytics &amp; Prediction System
+# NBA Intelligence Lab
+Abre index.html para consultar el prototipo. Para publicar: sube todos los archivos (incluida .github) a un repositorio GitHub, habilita Actions y Pages desde la rama principal, y ejecuta Update NBA scores manualmente una vez. La actualización consulta ESPN cada tres horas; endpoint externo no probado en este entorno y sin garantía de continuidad. GitHub Pages normalmente es público: no subir datos privados. Los pronósticos se guardan localmente en el navegador; no son un registro inmutable ni compartido. El motor de predicción, estadísticas avanzadas y lesiones automáticas todavía no están implementados. Los datos iniciales proceden de las capturas del usuario. No hay probabilidades calibradas.
