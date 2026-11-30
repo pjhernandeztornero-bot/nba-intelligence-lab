@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 3.9</title>
+<title>NBA Intelligence Lab 3.9.1</title>
 
 <style>
 :root{
@@ -83,6 +83,10 @@ summary{cursor:pointer;color:var(--blue)}
 .playerforecast{border:1px solid #345d91;border-radius:12px;padding:12px;margin-top:16px;background:#101c30}
 .playerforecast summary{padding:8px 0}.playerforecast table{font-size:12px}.playerforecast td,.playerforecast th{padding:8px 5px}.playerforecast .avatar{width:36px;height:30px}.playerforecast .pname{white-space:normal;min-width:100px}.playerforecast .pdetail{white-space:normal;text-align:left}.playerforecast .pdetail table{white-space:nowrap}.playerforecast .pdetail td:first-child{text-align:left}.playerforecast .tablewrap{max-width:100%}
  .marketfilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.marketfilters>*{width:100%;min-width:0}.marketcard h3{margin:0 0 6px}.marketcard details{border-top:1px solid var(--border);padding:12px 0}.marketline{padding:12px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}.marketline p{margin:8px 0;font-size:13px}.marketpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.marketpair strong{display:block;font-size:20px;margin-top:5px}@media(max-width:600px){.marketfilters{grid-template-columns:1fr}}
+
+body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-height:1.5}header{padding:18px 0 8px}h1{font-size:clamp(23px,5vw,34px)}nav{position:sticky;top:0;z-index:5;background:#0b1220;scrollbar-width:none;border-bottom:1px solid var(--border)}nav button{padding:10px 14px;border-radius:20px}button.active{background:#dbeafe;color:#142743;border-color:#dbeafe;font-weight:700}.panel,.game,.team{border-radius:20px}.highlighthead{display:flex;align-items:center;gap:12px;justify-content:space-between}.highlighthead .logo{width:42px;height:42px}.highlighthead h3{margin:0}.highlightrow{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:13px 0;border-top:1px solid var(--border)}.highlightrow .avatar{width:42px;height:42px;border-radius:50%;background:#22334a}.highlightrow strong{font-size:23px;color:#86efac;font-variant-numeric:tabular-nums}.highlightrow small{display:block;font-size:11px}.highlightrow .progress{height:5px;margin-top:7px}.highlightrow .progress div{background:#6ee7b7}.highlightfilters{display:flex;gap:8px;flex-wrap:wrap}.highlightfilters>*{flex:1;min-width:100px}.highlightcard summary{list-style:none}.highlightcard summary::-webkit-details-marker{display:none}.highlightcard summary:after{content:'＋';color:var(--blue)}.highlightcard[open] summary:after{content:'−'}.highlightcard summary{display:flex;align-items:center;justify-content:space-between;gap:8px}.highlightcard summary .highlighthead{flex:1}.highlightcard{margin:12px 0}.highlightcard .highlighthead>div{flex:1}.highlightcard h3{font-size:15px}.highlightcard .highlighthead small{font-size:11px}.highlightintro{font-size:13px}.highlightrow b{font-size:14px}.highlightrow .statname{font-size:15px;color:#e2e8f0}.highlightrow details{grid-column:2/4;margin:0;font-size:12px}.highlightrow details summary{display:list-item;list-style:revert}.highlightrow details summary:after{content:none}.highlightrow details[open] summary:after{content:none}
+
+:root{--bg:#0b1419;--panel:#14232a;--border:#2a3d45;--blue:#77c7c3;--green:#55d9a1}body{background:var(--bg)}.container{max-width:1080px;padding:12px}nav{background:#0b1419;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{font-size:11px;padding:12px 2px;border-radius:10px;white-space:normal}button.active{background:#55d9a1;color:#10251f;border-color:#55d9a1}.game,.panel{padding:14px;border-radius:16px}.verdict{background:#102e29;border:1px solid #285348;border-radius:14px;padding:14px}.verdict h2{margin:5px 0 12px}.verdictgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.verdictgrid b{display:block;font-size:19px}.verdict p{font-size:12px}.analysisdetail{padding:12px 0}.trend{border:1px solid var(--border);border-radius:14px;padding:12px;margin:12px 0;background:#101d23}.trendtop{display:flex;gap:10px;align-items:center}.trendtop strong{margin-left:auto;color:var(--green);font-size:24px}.trend h3{margin:10px 0}.streak{display:flex;gap:3px;flex-wrap:wrap}.streak span{flex:1;min-width:22px;text-align:center;border-radius:5px;padding:4px 1px;font-size:11px;color:#eafaf2}.streak .yes{background:#216447}.streak .no{background:#853d48}.trend p{font-size:12px}.highlightfilters{margin:8px 0}.playerforecast{background:#14232a;border-color:var(--border)}.logo{width:48px;height:48px}
 </style>
 </head>
 
@@ -91,8 +95,8 @@ summary{cursor:pointer;color:var(--blue)}
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<h1>NBA Intelligence Lab <span class="blue">3.9</span></h1>
-<p>Advanced Analytics · Player Availability · Prediction Lab</p>
+<h1>NBA Intelligence Lab <span class="blue">4.0</span></h1>
+<p>Estadísticas NBA · Predicciones · Auditoría</p>
 </header>
 
 <nav id="nav"></nav>
@@ -459,90 +463,13 @@ function playerAudit(){
 }
 
 function gameCard(g,detail){
-
-let a=original()[key(g)];
-
-let b=experimental()[key(g)];
-
-let done=g[3]!=null&&g[4]!=null;
-
-let started=new Date(g[6])<=new Date();
-
-return `
-
-<article class="game">
-
-<div class="badge">
-${done?'FINALIZADO':
-started?'INICIADO / PENDIENTE':'PROGRAMADO'}
-</div>
-
-<div class="matchup">
-
-<div>
-${logo(g[1])}
-<br><b>${esc(g[1])}</b>
-<br><small>Visitante</small>
-</div>
-
-<div class="score">
-${done?`${g[3]} – ${g[4]}`:esc(g[5])}
-</div>
-
-<div>
-${logo(g[2])}
-<br><b>${esc(g[2])}</b>
-<br><small>Local</small>
-</div>
-
-</div>
-
-${forecast(a,g,false,detail)}
-
-${forecast(b,g,true,detail)}
-
-${playerForecast(g,detail)}
-
-${valid(a,g)&&valid(b,g)?`
-
-<p class="${a.winner===b.winner?'green':'yellow'}">
-
-${a.winner===b.winner?
-'Coinciden en ganador':'Discrepan en ganador'}
-
-· cambio de margen local
-${signed(b.home_margin-a.home_margin)} pts
-
-</p>
-
-`:''}
-
-${detail&&!started&&!done?`
-
-<h3>Datos actuales (no congelados)</h3>
-
-${comparison(
-d.teams?.[g[1]]?.advanced10,
-d.teams?.[g[2]]?.advanced10
-)}
-
-<div class="compare">
-
-<div>
-<b>${esc(g[1])}</b>
-${injuries(g[1])}
-</div>
-
-<div>
-<b>${esc(g[2])}</b>
-${injuries(g[2])}
-</div>
-
-</div>
-
-`:''}
-
-</article>`;
+ const a=original()[key(g)], b=experimental()[key(g)];
+ const r=valid(b,g)&&Number.isFinite(b.home_margin)?b:valid(a,g)&&Number.isFinite(a.home_margin)?a:null;
+ const done=g[3]!=null&&g[4]!=null, started=Date.parse(g[6])<=Date.now();
+ const disagree=valid(a,g)&&valid(b,g)&&a.winner!==b.winner;
+ const close=r&&Math.abs(r.home_margin)<3;
+ const label=r?(close?'Partido muy igualado':`${esc(r.winner)} favorito`):'Sin pronóstico disponible';
+ return `<article class="game"><div class="badge">${done?'FINALIZADO':started?'INICIADO / PENDIENTE':'PROGRAMADO'} · ${esc(g[5])}</div><div class="matchup"><div>${logo(g[1])}<br><b>${esc(g[1])}</b><br><small>Visitante</small></div><div class="score">${done?`${g[3]} – ${g[4]}`:esc(g[5])}</div><div>${logo(g[2])}<br><b>${esc(g[2])}</b><br><small>Local</small></div></div><div class="verdict"><small>PRONÓSTICO</small><h2>${label}</h2>${r?`<div class="verdictgrid"><div><small>Favorito estimado</small><b>${Math.abs(r.home_margin)<0.00001?'Ninguno':esc(r.winner)}</b></div><div><small>Margen de victoria</small><b>${num(Math.abs(r.home_margin))} pts</b></div></div><p>${disagree?'⚠ Modelos internos en desacuerdo. ':''}${close?'Margen muy pequeño. ':''}Precisión aún no validada.</p><small>${esc(stamp(r.created))}</small>${done?`<p>Resultado: ${r.winner===(g[4]>g[3]?g[2]:g[1])?'Acierto':'Fallo'} · Error de margen ${num(Math.abs(g[4]-g[3]-r.home_margin))} pts</p>`:''}`:'<p>Esperando datos previos al inicio.</p>'}</div>${playerForecast(g,false)}<details class="analysisdetail"><summary>Análisis completo del encuentro</summary>${r?forecast(r,g,r===b,true).replace('MODELO EXPERIMENTAL','FACTORES DEL MODELO').replace('MODELO ORIGINAL','FACTORES DEL MODELO'):''}${!started&&!done?`<h3>Estadísticas actuales</h3>${comparison(d.teams?.[g[1]]?.advanced10,d.teams?.[g[2]]?.advanced10)}<div class="compare"><div><b>${esc(g[1])}</b>${injuries(g[1])}</div><div><b>${esc(g[2])}</b>${injuries(g[2])}</div></div>`:''}</details></article>`;
 }
 
 function coverage(){
@@ -941,15 +868,33 @@ function dailyAuditView(){
  return `<div class="panel"><h2>Auditoría por jornada · 3.9</h2><select onchange="auditDay=this.value;show('audit')">${days.map(k=>`<option value="${esc(k)}" ${k===auditDay?'selected':''}>${esc(k)}</option>`).join('')}</select><p>Partidos finalizados: ${a.final}/${a.games} · Líneas sin evaluar: ${a.market_pending} · Proyecciones sin evaluar: ${a.projection_pending}</p><p>Primera captura previa al partido. Brier y MAE: menor es mejor. Sesgo positivo = sobreestimación. Las líneas de un mismo jugador no son independientes. Sin evaluar incluye ausencias y datos faltantes.</p><div class="tablewrap"><table><tr><th>Variable</th><th>Proyecciones</th><th>MAE</th><th>Sesgo</th><th>Líneas</th><th>Brier modelo</th><th>Brier mercado</th></tr>${Object.entries(a.metrics||{}).map(([k,v])=>`<tr><td>${esc(marketLabels[k]||k)}</td><td>${v.projection_n}</td><td>${fmt(v.mae)}</td><td>${fmt(v.bias)}</td><td>${v.n}</td><td>${fmt(v.model_brier)}</td><td>${fmt(v.market_brier)}</td></tr>`).join('')}</table></div><details><summary>Resultados individuales (${rows.length})</summary><div class="tablewrap"><table><tr><th>Partido</th><th>Jugador</th><th>Variable</th><th>Previsto</th><th>Real</th><th>Error</th></tr>${rows.map(r=>`<tr><td>${esc(marketGame(r.game))}</td><td>${esc(r.player)}</td><td>${esc(marketLabels[r.metric]||r.metric)}</td><td>${fmt(r.projection)}</td><td>${r.actual}</td><td>${fmt(r.projection-r.actual)}</td></tr>`).join('')}</table></div></details><small>Actualizado: ${esc(stamp(dailyAudit.updated))} · Probabilidades experimentales</small></div>`;
 }
 
+
+let thresholds=null, thresholdError='', highlightDay='', highlightMin=0.8, highlightMetric='';
+const highlightSteps={points:[5,10,15,20,25,30,35,40],rebounds:[3,4,5,6,8,10,12,15],assists:[2,3,4,5,6,8,10,12],pra:[10,15,20,25,30,35,40,45,50]};
+let trendPeriod=15,trendRate=.8;
+function historyFor(g,p,f){
+ const cutoff=Date.parse(g[6]);const snap=pfSnapshot(g);const asof=Math.min(cutoff,Date.parse(snap?.created||g[6]));
+ return (d.games||[]).filter(x=>x[3]!=null&&x[4]!=null&&Date.parse(x[6])<=asof-21600000).sort((a,b)=>Date.parse(a[6])-Date.parse(b[6])).flatMap(x=>{
+ const teams=d.player_boxscores?.[key(x)]||{};const v=Object.values(teams).map(t=>t[String(p.id)]).find(Boolean);
+ if(!v?.played||!(v.minutes>0))return [];const n=f==='pra'?(['points','rebounds','assists'].every(k=>Number.isFinite(v[k]))?v.points+v.rebounds+v.assists:null):v[f];return Number.isFinite(n)?[{n,day:x[0],minutes:v.minutes}]:[];
+ }).slice(-trendPeriod);
+}
+function trendRows(g){const snap=pfSnapshot(g);if(!snap)return [];const rows=[];
+ for(const p of [...(snap.away||[]),...(snap.home||[])]){if(!p.projection||['out','doubtful'].includes(p.status)||p.confidence==='excluded')continue;
+ for(const f of ['points','rebounds','assists','pra']){if(highlightMetric&&highlightMetric!==f)continue;const projection=f==='pra'?p.projection.points+p.projection.rebounds+p.projection.assists:p.projection[f];if(!Number.isFinite(projection))continue;
+ const h=historyFor(g,p,f);if(h.length<trendPeriod)continue;const avg=h.reduce((a,x)=>a+x.n,0)/h.length;const step=f==='points'||f==='pra'?5:1;const min=f==='points'||f==='pra'?5:2;
+ for(const direction of ['over','under']){const candidates=[];for(let n=min;n<=Math.min(120,Math.ceil(avg*1.6+step));n+=step){const line=direction==='over'?n-.5:n+.5;if(direction==='over'&&(n<avg*.55||projection<line))continue;if(direction==='under'&&(n>avg*1.6+1||projection>line))continue;const hits=h.filter(x=>direction==='over'?x.n>line:x.n<line).length;if(hits/h.length>=trendRate)candidates.push({p,f,line,direction,h,hits,avg,projection});}if(candidates.length)rows.push(direction==='over'?candidates.at(-1):candidates[0]);}
+ }}return rows.sort((a,b)=>b.hits/b.h.length-a.hits/a.h.length||String(a.p.id).localeCompare(String(b.p.id))).slice(0,10);}
+function highlights(){const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());const tomorrow=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date(Date.now()+86400000));if(!highlightDay)highlightDay=tomorrow;const games=(d.games||[]).filter(g=>g[0]===highlightDay);
+ return `<section class="panel"><h2>Tendencias de jugadores</h2><p>Frecuencia histórica, no probabilidad futura. Solo partidos disputados antes de la captura.</p><div class="highlightfilters"><button onclick="highlightDay='${today}';show('highlights')">Hoy</button><button onclick="highlightDay='${tomorrow}';show('highlights')">Mañana</button><input type="date" value="${esc(highlightDay)}" onchange="highlightDay=this.value;show('highlights')"></div><div class="highlightfilters"><select onchange="trendPeriod=+this.value;show('highlights')">${[5,10,15,20].map(n=>`<option value="${n}" ${n===trendPeriod?'selected':''}>Últimos ${n}</option>`).join('')}</select><select onchange="trendRate=+this.value;show('highlights')">${[.7,.8,.9,1].map(n=>`<option value="${n}" ${n===trendRate?'selected':''}>Desde ${n*100}% histórico</option>`).join('')}</select><select onchange="highlightMetric=this.value;show('highlights')"><option value="">Todas</option>${Object.entries(marketLabels).map(([k,v])=>`<option value="${k}" ${k===highlightMetric?'selected':''}>${esc(v)}</option>`).join('')}</select></div></section>${games.map(g=>`<section class="panel"><div class="highlighthead">${logo(g[1])}<h3>${esc(g[1])} – ${esc(g[2])}</h3>${logo(g[2])}</div>${trendRows(g).map(r=>`<div class="trend"><div class="trendtop"><img class="avatar" alt="" loading="lazy" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.p.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.p.name)}</b><br><small>${esc(pfStatus(r.p))}</small></div><strong>${r.hits}/${r.h.length}</strong></div><h3>${r.direction==='over'?'Más':'Menos'} de ${r.line} ${esc(marketLabels[r.f])}</h3><div class="streak">${r.h.map(x=>`<span class="${(r.direction==='over'?x.n>r.line:x.n<r.line)?'yes':'no'}" title="${esc(x.day)}">${x.n}</span>`).join('')}</div><p>Media ${num(r.avg)} · Proyección ${num(r.projection)} · Minutos previstos ${num(r.p.projection.minutes)}</p><details><summary>Ver factores</summary>${pfDetail(r.p,null)}</details></div>`).join('')||'<p>Sin tendencias con muestra suficiente para estos filtros.</p>'}</section>`).join('')||'<p>Sin partidos en esta fecha.</p>'}`;
+}
+
 const tabs={
 games:'Jornada',
 pred:'Pronósticos',
-analytics:'Analytics',
-teams:'Equipos',
-audit:'Auditoría',
+highlights:'Tendencias',
 players:'Jugadores',
-method:'Método',
-market:'Cuotas a destacar'
+audit:'Auditoría'
 };
 
 function show(t){
@@ -969,18 +914,7 @@ ${v}
 
 let games=(d.games||[]).filter(g=>g[0]===date);
 
-document.getElementById('summary').innerHTML=
-
-metric('Partidos de la fecha',games.length)
-
-+metric('Pronósticos originales',
-Object.keys(original()).length)
-
-+metric('Experimentales',
-Object.keys(experimental()).length)
-
-+metric('Cobertura avanzada',
-pct(d.advanced_quality?.coverage_pct));
+document.getElementById('summary').innerHTML='';
 
 if(t==='games'||t==='pred'){
 
@@ -1008,6 +942,7 @@ ${games.map(g=>gameCard(g,t==='pred')).join('')||
 </div>`;
 }
 
+if(t==='highlights'){document.getElementById('summary').innerHTML='';main.innerHTML=highlights();}
 if(t==='market'){main.innerHTML=marketView();marketResults();}
 
 if(t==='analytics')main.innerHTML=analytics();
@@ -1155,7 +1090,8 @@ document.getElementById('status').textContent=
 ' · Motor '+(d.experimental_quality?.version||'no disponible')+
 ' · Jugadores '+(individual?.version||'no disponible');
 
-show('games');
+try{const tr=await fetch('threshold_probabilities_v362.json?ts='+Date.now(),{cache:'no-store'});if(!tr.ok)throw Error('HTTP '+tr.status);thresholds=await tr.json();if(!thresholds.games)throw Error('Formato no reconocido');}catch(e){thresholds=null;thresholdError='Probabilidades no disponibles: '+e.message;}
+date=(d.games||[]).filter(g=>Date.parse(g[6])>Date.now()).sort((a,b)=>Date.parse(a[6])-Date.parse(b[6]))[0]?.[0]||date;highlightDay=date;show('pred');
 
 }catch(e){
 
