@@ -95,7 +95,7 @@ body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-heig
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<h1>NBA Intelligence Lab <span class="blue">4.0</span></h1>
+<h1>NBA Intelligence Lab <span class="blue">4.1</span></h1>
 <p>Estadísticas NBA · Predicciones · Auditoría</p>
 </header>
 
@@ -857,6 +857,17 @@ function marketSummary(rows){
 function marketResults(){const el=document.getElementById('marketResults');if(!el||!marketData)return;const f=marketFilters;const rows=marketData.comparisons.filter(r=>(!f.game||r.game===f.game)&&(!f.metric||r.metric===f.metric)&&(!f.bookmaker||r.bookmaker===f.bookmaker)&&String(r.player).toLowerCase().includes(f.player.toLowerCase()));const groups=new Map();for(const r of rows){const k=JSON.stringify([r.game,r.player_id]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}const cards=[...groups.values()].sort((a,b)=>a[0].game.localeCompare(b[0].game)||a[0].player.localeCompare(b[0].player));const pages=Math.max(1,Math.ceil(cards.length/12));marketPage=Math.min(marketPage,pages);const pct=v=>Number.isFinite(v)?(100*v).toFixed(1)+' %':'—';el.innerHTML=`${marketSummary(rows)}<p>${cards.length} jugadores por partido · ${rows.length} comparaciones · Página ${marketPage} de ${pages}</p>${cards.slice((marketPage-1)*12,marketPage*12).map(rs=>{const r=rs[0];return `<article class="panel marketcard"><h3>${esc(r.player)}</h3><small>${esc(marketGame(r.game))}</small>${Object.keys(marketLabels).filter(m=>rs.some(x=>x.metric===m)).map(m=>{const ms=rs.filter(x=>x.metric===m);return `<details><summary>${esc(marketLabels[m])} · ${ms.length} comparaciones</summary>${ms.sort((a,b)=>a.line-b.line||a.bookmaker.localeCompare(b.bookmaker)||Date.parse(b.captured)-Date.parse(a.captured)).map(x=>`<div class="marketline"><b>Más de ${num(x.line)}</b> · ${esc(x.bookmaker)}<p>Proyección histórica asociada: ${marketProjection(x)}</p><div class="marketpair"><div><small>Modelo</small><strong>${pct(x.model_over_probability)}</strong></div><div><small>Mercado sin margen</small><strong>${pct(x.market_over_probability)}</strong></div></div><p>Diferencia: ${signed(x.difference_pp)} pp · Muestra: ${esc(x.sample)} · Estado: ${esc(x.status||'desconocido')}</p><small>Captura: ${esc(stamp(x.captured))} · Modelo: ${esc(stamp(x.model_created))}</small></div>`).join('')}</details>`;}).join('')}</article>`;}).join('')||'<p>Sin coincidencias.</p>'}<div class="toolbar"><button ${marketPage<=1?'disabled':''} onclick="marketPage--;marketResults()">Anterior</button><button ${marketPage>=pages?'disabled':''} onclick="marketPage++;marketResults()">Siguiente</button></div>`;}
 
 
+let audit41=null, audit41Day='';
+function visualAudit(){
+ if(!audit41)return '<section class="panel"><h2>Auditoría 4.1</h2><p>Pendiente de ejecución del nuevo motor.</p></section>';
+ const entries=Object.entries(audit41.games||{}), days=[...new Set(entries.map(([k,g])=>g.date))].sort().reverse();
+ if(!days.length)return '<section class="panel"><h2>Auditoría 4.1</h2><p>Sin capturas previas registradas.</p></section>';
+ if(!days.includes(audit41Day))audit41Day=days.find(day=>entries.some(([k,g])=>g.date===day&&g.final))||days[0];
+ const gs=entries.filter(([k,g])=>g.date===audit41Day), teams=gs.map(([k,g])=>g.team).filter(r=>typeof r?.hit==='boolean'), trends=gs.flatMap(([k,g])=>g.trends||[]), evaluated=trends.filter(r=>typeof r.hit==='boolean');
+ const pct=(n,total)=>total?Math.round(100*n/total)+'%':'—';
+ return `<section class="panel"><h2>Auditoría de la jornada</h2><select onchange="audit41Day=this.value;show('audit')">${days.map(day=>`<option ${day===audit41Day?'selected':''}>${esc(day)}</option>`).join('')}</select><p>${gs.filter(([k,g])=>g.final).length}/${gs.length} partidos registrados finalizados</p><div class="verdictgrid"><div class="verdict"><small>Ganadores</small><b>${pct(teams.filter(r=>r.hit).length,teams.length)}</b><small>${teams.filter(r=>r.hit).length}/${teams.length}</small></div><div class="verdict"><small>Tendencias</small><b>${pct(evaluated.filter(r=>r.hit).length,evaluated.length)}</b><small>${evaluated.filter(r=>r.hit).length}/${evaluated.length}</small></div></div><p>Sin evaluar: ${trends.length-evaluated.length}. Selección fija: últimos 15, mínimo 80% histórico, todas las categorías, hasta 10 por partido. Última captura automática previa al inicio.</p></section>${gs.map(([k,g])=>`<section class="panel"><h3>${esc(marketGame(k))}</h3><p>${g.final?'Final: '+g.score.join(' – '):'Pendiente'} · ${g.team?esc(g.team.winner):'Sin pronóstico'} ${typeof g.team?.hit==='boolean'?(g.team.hit?'✓':'✗'):''}</p><p>Error de margen: ${num(g.team?.error)}</p><details><summary>Tendencias (${g.trends.length})</summary>${g.trends.map(r=>`<div class="trend"><b>${esc(r.name)}</b><p>${r.direction==='over'?'Más':'Menos'} de ${r.line} ${esc(marketLabels[r.metric])} · ${r.hits}/15</p><p>Real: ${num(r.actual)} · ${typeof r.hit==='boolean'?(r.hit?'✓ Cumplida':'✗ Fallida'):r.status==='DNP'?'No jugó':'Sin evaluar'}</p></div>`).join('')}</details><details><summary>Error medio de proyecciones</summary>${Object.keys(marketLabels).map(f=>{const a=g.players.filter(r=>r.metric===f&&Number.isFinite(r.actual));return `<p>${esc(marketLabels[f])}: ${a.length?num(a.reduce((s,r)=>s+Math.abs(r.actual-r.projection),0)/a.length):'—'} (${a.length})</p>`}).join('')}</details></section>`).join('')}`;
+}
+
 let dailyAudit=null, dailyAuditError='', auditDay='';
 function dailyAuditView(){
  if(!dailyAudit)return `<div class="panel"><h2>Auditoría por jornada</h2><p>${esc(dailyAuditError||'Pendiente de primera ejecución')}</p></div>`;
@@ -947,7 +958,7 @@ if(t==='market'){main.innerHTML=marketView();marketResults();}
 
 if(t==='analytics')main.innerHTML=analytics();
 
-if(t==='audit')main.innerHTML=dailyAuditView()+audit()+playerAudit();
+if(t==='audit')main.innerHTML=visualAudit()+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
 
 if(t==='players'){
 
@@ -1080,6 +1091,8 @@ try {
 try{const mr=await fetch('market_comparison.json?ts='+Date.now(),{cache:'no-store'});if(!mr.ok)throw Error('HTTP '+mr.status);marketData=await mr.json();if(!Array.isArray(marketData.comparisons))throw Error('Formato no reconocido');}catch(e){marketData=null;marketError='Comparaciones no disponibles: '+e.message;}
 
 try{const ar=await fetch('market_audit.json?ts='+Date.now(),{cache:'no-store'});if(!ar.ok)throw Error('HTTP '+ar.status);dailyAudit=await ar.json();if(!dailyAudit.days)throw Error('Formato no reconocido');}catch(e){dailyAudit=null;dailyAuditError='Auditoría pendiente: '+e.message;}
+
+try{const a=await fetch('audit_v41.json?ts='+Date.now(),{cache:'no-store'});if(a.ok)audit41=await a.json();}catch(e){audit41=null;}
 
 date=d.date||new Date().toISOString().slice(0,10);
 
