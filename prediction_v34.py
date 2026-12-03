@@ -66,7 +66,7 @@ def run():
             target = start(g)
             hours = (target-now).total_seconds()/3600
             k = '|'.join(g[:3])
-            if not 0<hours<=24 or k in forecasts or k not in original: continue
+            if not 0<hours<=72 or k in forecasts or k not in original: continue
             a,h = teams[g[1]],teams[g[2]]
             aa,hh = a.get('advanced10',{}),h.get('advanced10',{})
             fields = ('ortg','drtg','oreb_pct','tov_pct','three_pct','efg')
@@ -130,7 +130,7 @@ def run():
         summary[label] = {'games':len(sample),'hits':sum(r['hit'] for r in sample),'accuracy':round(100*st.mean(r['hit'] for r in sample),2) if sample else None,'mae':round(st.mean(r['error'] for r in sample),2) if sample else None}
     d['experimental_audit'] = audit
     d['experimental_audit_versions'] = summary
-    d['experimental_quality'] = {'version':VERSION,'checked':now.isoformat(),'skipped_insufficient_coverage':skipped,'coverage_diagnostics':diagnostics,'pace_fallbacks':pace_fallbacks,'forecast_window_hours':24,'weights_calibrated':False,'comparison_same_games_not_same_forecast_time':True}
+    d['experimental_quality'] = {'version':VERSION,'checked':now.isoformat(),'skipped_insufficient_coverage':skipped,'coverage_diagnostics':diagnostics,'pace_fallbacks':pace_fallbacks,'forecast_window_hours':72,'weights_calibrated':False,'comparison_same_games_not_same_forecast_time':True}
     tmp = p.with_suffix('.v34.tmp'); tmp.write_text(json.dumps(d,ensure_ascii=False),encoding='utf-8'); tmp.replace(p)
     print('Experimental 3.4 forecasts:',len(forecasts))
     print('Experimental 3.4 paired audit:',summary)
