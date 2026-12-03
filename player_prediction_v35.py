@@ -415,7 +415,7 @@ if not d.get("errors"):
 
         hours = (start(g) - NOW).total_seconds() / 3600
 
-        if not 0 < hours <= 24:
+        if not 0 < hours <= 72:
             continue
 
         k = key(g)
