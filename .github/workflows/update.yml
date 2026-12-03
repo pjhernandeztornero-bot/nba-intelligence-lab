@@ -1,7 +1,7 @@
 name: NBA Intelligence Update
 on:
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -40,11 +40,13 @@ jobs:
         run: python market_audit_v39.py
       - name: Visual Audit Engine 4.1
         run: python audit_v41.py
+      - name: Smart Stats 4.5
+        run: python smart_stats_v45.py
       - name: Save NBA data
         run: |
           git config user.name "NBA Intelligence Bot"
           git config user.email "nba-bot@users.noreply.github.com"
-          git add data.json player_predictions.json probability_data.json threshold_probabilities.json threshold_probabilities_v362.json market_comparison.json market_audit.json audit_v41.json
+          git add data.json player_predictions.json probability_data.json threshold_probabilities.json threshold_probabilities_v362.json market_comparison.json market_audit.json audit_v41.json smart_stats_v45.json
           if [ -f market_data.json ]; then
             git add market_data.json
           fi
