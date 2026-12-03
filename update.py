@@ -112,7 +112,7 @@ def normalize_team(value):
 
 days = 65 if not old.get("advanced_initialized") else 4
 
-for offset in range(-days, 4):
+for offset in range(-days, 8):
     day = now.date() + dt.timedelta(days=offset)
 
     try:
