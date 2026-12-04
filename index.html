@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 4.9.2</title>
+<title>NBA Intelligence Lab 5.0</title>
 
 <style>
 :root{
@@ -95,7 +95,7 @@ body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-heig
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">4.9.2</span></h1></div>
+<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">5.0</span></h1></div>
 <p>Estadísticas NBA · Predicciones · Auditoría</p>
 </header>
 
@@ -971,6 +971,8 @@ players:'Jugadores',
 audit:'Auditoría'
 };
 
+let team50=null;
+function teamLab50(){if(!team50)return '<section class="panel">Motor 5.0: pendiente de datos.</section>';return `<section class="panel"><h2>Laboratorio de equipos 5.0</h2><p>Experimental · modelo elegido en entrenamiento: ${esc(team50.chosen)}. No sustituye el pronóstico actual.</p><div class="tablewrap"><table><tr><th>Modelo</th><th>Aciertos</th><th>Error margen</th></tr>${Object.entries(team50.test||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.hits}/${v.n}</td><td>${num(v.mae)}</td></tr>`).join('')}</table></div><p>Auditoría en directo: ${(team50.audit||[]).filter(r=>r.hit).length}/${(team50.audit||[]).length}</p><details><summary>Pronósticos experimentales registrados</summary>${Object.entries(team50.forecasts||{}).map(([k,r])=>`<p>${esc(k)} · ${esc(r.winner)} · margen local ${num(r.home_margin)} · ${esc(stamp(r.created))}</p>`).join('')}</details></section>`;}
 function show(t){
 
 tab=t;
@@ -1022,7 +1024,7 @@ if(t==='market'){main.innerHTML=marketView();marketResults();}
 
 if(t==='analytics')main.innerHTML=analytics();
 
-if(t==='audit')main.innerHTML=contextView48()+calibration47()+topAudit()+visualAudit()+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
+if(t==='audit')main.innerHTML=teamLab50()+probabilityAudit49()+contextView48()+calibration47()+topAudit()+visualAudit()+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
 
 if(t==='players'){
 
@@ -1151,6 +1153,7 @@ document.getElementById('status').textContent='ESPN · '+stamp(d.updated)+' · C
 show('pred');
 async function optional(file,assign){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(file+'?ts='+Date.now(),{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);assign(await r.json());}catch(e){console.warn(file,e);}finally{clearTimeout(timer);}}
 await Promise.all([
+optional('team_engine_50.json',v=>team50=v),
 optional('player_predictions.json',v=>{if(v.predictions)individual=v;}),
 optional('market_comparison.json',v=>{if(Array.isArray(v.comparisons))marketData=v;}),
 optional('market_audit.json',v=>{if(v.days)dailyAudit=v;}),
