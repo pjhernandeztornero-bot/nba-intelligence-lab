@@ -1,7 +1,7 @@
 """Experimental integrated model. Replaces probability_49.py; same JSON contract."""
 import json, math, statistics as st
 from pathlib import Path
-from datetime import datetime,timedelta
+from datetime import datetime,timedelta,timezone
 from collections import defaultdict
 
 def dt(s): return datetime.fromisoformat(s.replace('Z','+00:00'))
@@ -11,8 +11,8 @@ def clip(x,a,b): return max(a,min(b,x))
 def val(p,f): return sum(p[x] for x in ('points','rebounds','assists')) if f=='pra' else p[f]
 def key(g): return '|'.join(g[:3])
 def norm(s): return ''.join(c for c in str(s).lower() if c.isalnum())
-def main():
- d=read('data.json'); top=read('smart_stats_v46.json'); now=dt(d['updated']); games={key(g):g for g in d['games']}; boxes=d['boxscores']; pb=d['player_boxscores']; fields=('points','rebounds','assists','pra'); hist=defaultdict(list); th=defaultdict(list); cases=[]; pending=[]
+def main(clock=None):
+ d=read('data.json'); top=read('smart_stats_v46.json'); data_time=dt(d['updated']); now=clock or datetime.now(timezone.utc); games={key(g):g for g in d['games']}; boxes=d['boxscores']; pb=d['player_boxscores']; fields=('points','rebounds','assists','pra'); hist=defaultdict(list); th=defaultdict(list); cases=[]; pending=[]
  def played(g,team):
   return {str(i):p for i,p in pb.get(key(g),{}).get(team,{}).items() if p.get('played') and (p.get('minutes') or 0)>0 and all(isinstance(p.get(f),(int,float)) for f in fields[:3])}
  def add(g):
@@ -67,8 +67,11 @@ def main():
   cap=e.get('captured'); starts=[dt(g[6]) for g in games.values() if g[0]==day]
   if not cap or not starts or now>=min(starts) or dt(cap)>=min(starts) or dt(cap)>now: continue
   # Only new captures, preserve older audit records. Context is computed at data update, not backdated.
-  if cap in captures or now-dt(cap)>timedelta(minutes=30): continue
-  eligible=[r for r in cases if r[0]+timedelta(hours=6)<=now]; _,weights=fit(eligible); rows={}
+  if now-dt(cap)>timedelta(minutes=30) or not any(e.get('groups',{}).values()): continue
+  existing=captures.get(cap,{})
+  if existing and existing.get('model')!='5.1 experimental': continue
+  if existing.get('model')=='5.1 experimental' and day in existing.get('days',[]): continue
+  eligible=[r for r in cases if r[0]+timedelta(hours=6)<=now]; _,weights=fit(eligible); rows=dict(existing.get('rows',{})) if existing.get('model')=='5.1 experimental' else {}
   for group in e.get('groups',{}).values():
    for r in group:
     g=games.get(r['game']); team=r.get('team'); i=str(r['id']); f=r['metric']; n=r['target']; k='|'.join([r['game'],i,f,str(n)]); valid=bool(g and team in g[1:3] and len(hist[team,i])>=15); p=None; ctx={}
@@ -82,7 +85,7 @@ def main():
      p=predict(weights,x) if status not in ('out','doubtful','questionable','day-to-day') else None
      ctx.update(medical_status=status,medical_fresh=bool(fresh),confirmed_out_teammate_minutes=absent if fresh else None,medical_adjustment_validated=False)
     rows[k]={'p':p,'sample':len(eligible),'team_match':valid,'hit':None,'context':ctx,'model':'5.1 experimental'}
-  captures[cap]={'day':day,'rows':rows,'model':'5.1 experimental','computed':now.isoformat()}
+  captures[cap]={'day':day,'days':sorted(set(existing.get('days',[])+[day])),'rows':rows,'model':'5.1 experimental','computed':now.isoformat()}
  for e in list(top.get('rankings',{}).values())+[e for a in top.get('ranking_history',{}).values() for e in a]:
   saved=captures.get(e.get('captured'))
   if not saved: continue
@@ -92,7 +95,8 @@ def main():
     if row and isinstance(r.get('hit'),bool): row['hit']=r['hit']
  latest={}
  for cap,e in sorted(captures.items(),key=lambda x:dt(x[0])):
-  if e.get('model')=='5.1 experimental': latest[e['day']]=e
- pairs=[(r['p'],r['hit']) for e in latest.values() for r in e['rows'].values() if r['p'] is not None and isinstance(r['hit'],bool)]
- out.update(version='5.1 experimental',updated=now.isoformat(),historical=metrics,live={'n':len(pairs),'brier':avg([(p-y)**2 for p,y in pairs],None)},conditional_on_playing=True); tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(out,allow_nan=False));tmp.replace(path);print(metrics,'captures',len(captures),'live',len(pairs))
+  if e.get('model')=='5.1 experimental':
+   for day in e.get('days',[e['day']]): latest[day]=e
+ pairs=[(r['p'],r['hit']) for day,e in latest.items() for k,r in e['rows'].items() if k.startswith(day+'|') if r['p'] is not None and isinstance(r['hit'],bool)]
+ out.update(version='5.1 experimental',updated=now.isoformat(),historical=metrics,live={'n':len(pairs),'brier':avg([(p-y)**2 for p,y in pairs],None)},conditional_on_playing=True); tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(out,allow_nan=False));tmp.replace(path);print(metrics,'captures',len(captures),'evaluated',len(pairs),'current_probabilities',sum(r['p'] is not None for e in captures.values() if e.get('model')=='5.1 experimental' for r in e['rows'].values()))
 if __name__=='__main__':main()
