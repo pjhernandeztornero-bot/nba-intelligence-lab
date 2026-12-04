@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 4.7</title>
+<title>NBA Intelligence Lab 4.7.1</title>
 
 <style>
 :root{
@@ -95,7 +95,7 @@ body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-heig
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">4.6.1</span></h1></div>
+<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">4.7.1</span></h1></div>
 <p>Estadísticas NBA · Predicciones · Auditoría</p>
 </header>
 
@@ -1138,34 +1138,23 @@ cache:'no-store'
 if(!r.ok)throw Error('HTTP '+r.status);
 
 d=await r.json();
-try {
- const pr=await fetch('player_predictions.json?ts='+Date.now(),{cache:'no-store'});
- if(!pr.ok)throw Error('HTTP '+pr.status);
- individual=await pr.json();
- if(!individual.predictions)throw Error('Formato no reconocido');
-}catch(e){individual=null;individualError='Predicciones individuales no disponibles: '+e.message;}
-
-try{const mr=await fetch('market_comparison.json?ts='+Date.now(),{cache:'no-store'});if(!mr.ok)throw Error('HTTP '+mr.status);marketData=await mr.json();if(!Array.isArray(marketData.comparisons))throw Error('Formato no reconocido');}catch(e){marketData=null;marketError='Comparaciones no disponibles: '+e.message;}
-
-try{const ar=await fetch('market_audit.json?ts='+Date.now(),{cache:'no-store'});if(!ar.ok)throw Error('HTTP '+ar.status);dailyAudit=await ar.json();if(!dailyAudit.days)throw Error('Formato no reconocido');}catch(e){dailyAudit=null;dailyAuditError='Auditoría pendiente: '+e.message;}
-
-try{const a=await fetch('audit_v41.json?ts='+Date.now(),{cache:'no-store'});if(a.ok)audit41=await a.json();}catch(e){audit41=null;}
-
-try{const c47=await fetch('probability_47.json?ts='+Date.now(),{cache:'no-store'});if(c47.ok)probability47=await c47.json();}catch(e){probability47=null;}
-try{const sm46=await fetch('smart_stats_v46.json?ts='+Date.now(),{cache:'no-store'});if(sm46.ok)smart46=await sm46.json();}catch(e){smart46=null;}
-try{const sm=await fetch('smart_stats_v45.json?ts='+Date.now(),{cache:'no-store'});if(sm.ok)smart44=await sm.json();}catch(e){smart44=null;}
-
 date=d.date||new Date().toISOString().slice(0,10);
-
-document.getElementById('status').textContent=
-
-'ESPN · '+stamp(d.updated)+
-' · Base '+(d.model_version||'—')+
-' · Motor '+(d.experimental_quality?.version||'no disponible')+
-' · Jugadores '+(individual?.version||'no disponible');
-
-try{const tr=await fetch('threshold_probabilities_v362.json?ts='+Date.now(),{cache:'no-store'});if(!tr.ok)throw Error('HTTP '+tr.status);thresholds=await tr.json();if(!thresholds.games)throw Error('Formato no reconocido');}catch(e){thresholds=null;thresholdError='Probabilidades no disponibles: '+e.message;}
-date=(d.games||[]).filter(g=>Date.parse(g[6])>Date.now()).sort((a,b)=>Date.parse(a[6])-Date.parse(b[6]))[0]?.[0]||date;highlightDay=date;show('pred');
+date=(d.games||[]).filter(g=>Date.parse(g[6])>Date.now()).sort((a,b)=>Date.parse(a[6])-Date.parse(b[6]))[0]?.[0]||date;highlightDay=date;
+document.getElementById('status').textContent='ESPN · '+stamp(d.updated)+' · Cargando módulos adicionales…';
+show('pred');
+async function optional(file,assign){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(file+'?ts='+Date.now(),{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);assign(await r.json());}catch(e){console.warn(file,e);}finally{clearTimeout(timer);}}
+await Promise.all([
+optional('player_predictions.json',v=>{if(v.predictions)individual=v;}),
+optional('market_comparison.json',v=>{if(Array.isArray(v.comparisons))marketData=v;}),
+optional('market_audit.json',v=>{if(v.days)dailyAudit=v;}),
+optional('audit_v41.json',v=>audit41=v),
+optional('probability_47.json',v=>{if(Array.isArray(v.scores))probability47=v;}),
+optional('smart_stats_v46.json',v=>smart46=v),
+optional('smart_stats_v45.json',v=>smart44=v),
+optional('threshold_probabilities_v362.json',v=>{if(v.games)thresholds=v;})
+]);
+document.getElementById('status').textContent='ESPN · '+stamp(d.updated)+' · Base '+(d.model_version||'—')+' · Motor '+(d.experimental_quality?.version||'no disponible')+' · Jugadores '+(individual?.version||'no disponible');
+show(tab);
 
 }catch(e){
 
