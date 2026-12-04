@@ -46,11 +46,13 @@ jobs:
         run: python smart_stats_v46.py
       - name: Calibration Lab 4.7
         run: python probability_47.py
+      - name: Context Intelligence 4.8
+        run: python context_48.py
       - name: Save NBA data
         run: |
           git config user.name "NBA Intelligence Bot"
           git config user.email "nba-bot@users.noreply.github.com"
-          git add data.json player_predictions.json probability_data.json threshold_probabilities.json threshold_probabilities_v362.json market_comparison.json market_audit.json audit_v41.json smart_stats_v45.json smart_stats_v46.json probability_47.json
+          git add data.json player_predictions.json probability_data.json threshold_probabilities.json threshold_probabilities_v362.json market_comparison.json market_audit.json audit_v41.json smart_stats_v45.json smart_stats_v46.json probability_47.json context_48.json
           if [ -f market_data.json ]; then
             git add market_data.json
           fi
