@@ -35,9 +35,19 @@ def main():
  days=sorted({t.date() for t,_,_ in cases}); split=days[int(len(days)*.7)] if len(days)>1 else None
  train=[r for r in cases if split and r[0].date()<split]; test=[r for r in cases if split and r[0].date()>=split]; base,bins=fit(train)
  metrics={'train':len(train),'test':len(test),'baseline_brier':mean([(base-y)**2 for _,_,y in test]) if base is not None and test else None,'model_brier':mean([(bins[h][0]-y)**2 for _,h,y in test]) if bins and test else None}
- path=Path('probability_49.json'); out=read(path) if path.exists() else {'captures':{}}; captures=out['captures']
+ path=Path('probability_49.json'); out=read(path) if path.exists() else {'captures':{}}; captures=out.setdefault('captures',{})
  for day,e in top.get('rankings',{}).items():
-  cap=e['captured']; t=dt(cap); first=dt(e['first_tip']);
+  cap=e.get('captured')
+  try:
+   t=dt(cap)
+   # Legacy rankings may omit first_tip. Use the earliest scheduled game for the whole day.
+   starts=[dt(g[6]) for g in games.values() if g[0]==day]
+   first=min(starts) if starts else None
+   if e.get('first_tip'):
+    stored=dt(e['first_tip']); first=min(first,stored) if first is not None else stored
+   if first is None or t.tzinfo is None or first.tzinfo is None: raise ValueError('missing or naive timestamp')
+  except (TypeError, ValueError, AttributeError):
+   print('Skipping ranking with unverifiable timestamps:',day); continue
   if t>=first or t>now+timedelta(minutes=30): continue
   # Only generate new forecasts for a still-future ranking; never reconstruct a live forecast after tip.
   if cap not in captures and now<first:
@@ -47,7 +57,7 @@ def main():
      h=r['hits']; k='|'.join([r['game'],str(r['id']),r['metric'],str(r['target'])]); g=games.get(r['game']); valid=bool(g and r.get('team') in g[1:3]); p,n=bs.get(h,(None,0)); rows[k]={'p':p if valid and len(eligible)>=100 and n>=20 else None,'sample':n,'team_match':valid,'hit':None}
    captures[cap]={'day':day,'rows':rows}
  for e in list(top.get('rankings',{}).values())+[e for a in top.get('ranking_history',{}).values() for e in a]:
-  saved=captures.get(e['captured']);
+  saved=captures.get(e.get('captured'));
   if not saved: continue
   for group in e['groups'].values():
    for r in group:
