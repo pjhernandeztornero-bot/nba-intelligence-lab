@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 5.0</title>
+<title>NBA Intelligence Lab 5.0.1</title>
 
 <style>
 :root{
@@ -95,7 +95,7 @@ body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-heig
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">5.0</span></h1></div>
+<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">5.0.1</span></h1></div>
 <p>Estadísticas NBA · Predicciones · Auditoría</p>
 </header>
 
@@ -929,7 +929,7 @@ function legacyHighlights(){const today=new Intl.DateTimeFormat('sv-SE',{timeZon
 }
 
 let probability49=null;
-function probabilityCard49(r,entry){const k=[r.game,String(r.id),r.metric,String(r.target)].join('|');const a=probability49?.captures?.[entry?.captured]?.rows?.[k];const has=typeof a?.p==='number'&&Number.isFinite(a.p);return `<div class="top49metrics"><div><small>Frecuencia histórica</small><b class="top49green">${(100*r.hits/15).toFixed(1)} %</b></div><div><small>Probabilidad experimental</small><b class="top49orange">${has?(100*a.p).toFixed(1)+' %':'No disponible'}</b></div><div><small>Media últimos 15</small><b>${num(r.mean)}</b></div><div><small>Proyección</small><b>${num(r.projection)}</b></div></div><div class="top49note">${has?esc(String(a.sample))+' casos históricos · ':''}Condicionada a que el jugador participe. No validada individualmente.</div>${a?.team_match===false?'<p class="red">Equipo no coincide con el partido: revisar datos.</p>':''}`;}
+function probabilityCard49(r,entry,stale=false){const k=[r.game,String(r.id),r.metric,String(r.target)].join('|');const a=probability49?.captures?.[entry?.captured]?.rows?.[k];const has=!stale&&typeof a?.p==='number'&&Number.isFinite(a.p);return `<div class="top49metrics"><div><small>Frecuencia histórica</small><b class="top49green">${(100*r.hits/15).toFixed(1)} %</b></div><div><small>Probabilidad experimental</small><b class="top49orange">${has?(100*a.p).toFixed(1)+' %':stale?'Pendiente de actualizar':'No disponible'}</b></div><div><small>Media últimos 15</small><b>${num(r.mean)}</b></div><div><small>${stale?'Proyección archivada':'Proyección'}</small><b>${num(r.projection)}</b></div></div><div class="top49note">${has?esc(String(a.sample))+' casos históricos · ':''}Condicionada a que el jugador participe. No validada individualmente.</div>${a?.team_match===false?'<p class="red">Equipo no coincide con el partido: revisar datos.</p>':''}`;}
 function probabilityAudit49(){const a=probability49;if(!a)return '<section class="panel">Probabilidad 4.9: pendiente.</section>';return `<section class="panel"><h2>Probabilidad experimental 4.9</h2><p>Modelo histórico aproximado, condicionado a jugar. No modifica TOP.</p><p>Entrenamiento ${a.historical.train} · Prueba ${a.historical.test} · Brier modelo ${num(a.historical.model_brier)} · Referencia ${num(a.historical.baseline_brier)}</p><p>Auditoría en directo: ${a.live.n} evaluados · Brier ${a.live.brier==null?'Pendiente':a.live.brier.toFixed(5)}</p></section>`;}
 let context48=null;
 function contextPlayer48(r){const game=context48?.games?.[r.game];if(!game)return '';const team=Object.values(game).find(t=>t.players?.[String(r.id)]);if(!team)return '';const p=team.players[String(r.id)],o=team.opponent_stats;return `<details><summary>Contexto deportivo 4.8</summary><p>Rival: ${esc(team.opponent)} · Defensa: ${num(o.defense)} puntos recibidos por 100 posesiones · Posesiones estimadas por partido: ${num(o.possessions)} · Muestra ${o.n} partidos.</p><p>Carga a fecha de actualización: ${num(p.minutes7)} minutos / ${num(p.games7)} partidos en 7 días · Media últimos 3: ${num(p.minutes3)} · Horas entre inicios de partidos: ${num(p.hours_since_last_tip)}.</p><p>Datos descriptivos, no ajustes predictivos. No equivalen a diagnóstico físico ni defensa por posición.</p></details>`;}
@@ -938,12 +938,19 @@ function contextView48(){const a=context48;if(!a)return '<section class="panel">
 let probability47=null;
 function calibration47(){const a=probability47;if(!a)return '<section class="panel">Calibración 4.7: pendiente de datos.</section>';return `<section class="panel"><h2>Laboratorio de calibración 4.7</h2><p>Experimental · condicionado a jugar · no reproduce exactamente el TOP.</p><p>Entrenamiento: ${a.train} casos · Validación: ${a.test} casos · Desde ${esc(a.split)}</p><p>Brier de referencia: ${Number(a.baseline_brier).toFixed(5)} (menor es mejor)</p>${a.scores.map(s=>`<details><summary>${esc(s.model)} · Brier ${Number(s.brier).toFixed(5)}</summary>${s.bins.map(b=>`<p>Estimado ${(100*b.forecast).toFixed(1)}% · Real ${(100*b.actual).toFixed(1)}% · ${b.n} casos</p>`).join('')}</details>`).join('')}<p>Sin probabilidades individuales publicadas. Sin reconstrucción médica histórica. Validación retrospectiva, no garantía futura.</p></section>`;}
 let topCapture='';
+function reportCurrent(r){
+ const checked=Date.parse(r.medical?.checked), age=Date.now()-checked;
+ return Boolean(d.injuries?.available&&r.medical?.fresh&&Number.isFinite(age)&&age>=0&&age<=3600000&&checked===Date.parse(d.injuries.checked));
+}
+function staleNotice(){return '<section class="panel" style="border-color:#f59e0b"><b style="color:#f59e0b">Captura anterior · parte médico pendiente</b><p>Se muestran las estadísticas registradas, no un pronóstico vigente. La participación y las probabilidades están pendientes de actualización.</p></section>';}
+function moduleNotice(name,label){return '<section class="panel">'+esc(moduleState[name]==='loading'?'Cargando '+label+'…':moduleState[name]==='error'?'No se pudo cargar '+label+'. Se reintentará automáticamente.':'Sin captura disponible para la fecha seleccionada.')+'</section>';}
+
 let smart44=null, smartLegacy=false, smart46=null, topDay='', topField='all';
 function topView(){
- const day=topDay||highlightDay||date; const latest=smart46?.rankings?.[day]; const archives=smart46?.ranking_history?.[day]||[]; const entry=archives.find(a=>a.captured===topCapture)||latest; const rows=entry?.groups?.[topField]||[];
- const first=Math.min(...(d.games||[]).filter(g=>g[0]===day).map(g=>Date.parse(g[6]))); const frozen=Date.now()>=first;
- const fresh=rows.every(r=>r.medical?.fresh&&Date.now()-Date.parse(r.medical.checked)<=3600000&&Date.now()>=Date.parse(r.medical.checked));
- return `<section class="panel"><div class="brand">TOP SMART STATS · 4.6.1</div><h2>TOP 10 de la jornada</h2><input type="date" value="${esc(day)}" onchange="topDay=this.value;topCapture='';show('top')"><select onchange="topField=this.value;show('top')">${['all','points','rebounds','assists','pra'].map(f=>`<option value="${f}" ${f===topField?'selected':''}>${f==='all'?'General':esc(marketLabels[f])}</option>`).join('')}</select><select onchange="topCapture=this.value;show('top')"><option value="">Última captura</option>${archives.slice().reverse().map(a=>`<option value="${esc(a.captured)}" ${topCapture===a.captured?'selected':''}>${esc(stamp(a.captured))}</option>`).join('')}</select><p>Una selección por jugador. Ranking experimental, no probabilidad futura. ${frozen?'Captura histórica congelada antes del primer partido.':'Provisional hasta el primer partido.'}</p><small>${entry?`Cobertura ${entry.coverage}/${entry.total} partidos · ${esc(stamp(entry.captured))}`:'Sin captura disponible'}</small></section>${!frozen&&(!fresh||entry!==latest)?'<section class="panel">Informe médico desactualizado. TOP oculto hasta la siguiente actualización.</section>':rows.map((r,i)=>`<section class="panel trend"><div class="trendtop"><strong style="color:#fb923c">#${i+1}</strong><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(r.game.split('|').slice(1).join(' – '))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · Descanso del modelo ${num(r.rest)} h · ${esc(pfStatus({status:r.availability}))}</p>${r.load?`<p>Carga últimos 7 días: ${num(r.load.minutes7)} min · ${r.load.games7} partidos. Media últimos 3: ${num(r.load.minutes3)} min.</p>`:''}${probabilityCard49(r,entry)}${contextPlayer48(r)}${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</section>`).join('')||'<section class="panel">Sin candidatos registrados.</section>'}`;
+ const day=topDay||highlightDay||date; const latest=smart46?.rankings?.[day]; const archives=smart46?.ranking_history?.[day]||[]; const selected=archives.find(a=>a.captured===topCapture); const entry=selected||(latest?.groups?.[topField]?.length?latest:archives.slice().reverse().find(a=>a.groups?.[topField]?.length))||latest; const rows=entry?.groups?.[topField]||[];
+ const first=Math.min(...(d.games||[]).filter(g=>g[0]===day).map(g=>Date.parse(g[6]))); const frozen=Number.isFinite(first)&&Date.now()>=first;
+ const fresh=rows.length>0&&rows.every(reportCurrent); const stale=!frozen&&(!fresh||entry!==latest);
+ return `<section class="panel"><div class="brand">TOP SMART STATS · 4.6.1</div><h2>TOP 10 de la jornada</h2><input type="date" value="${esc(day)}" onchange="topDay=this.value;topCapture='';show('top')"><select onchange="topField=this.value;show('top')">${['all','points','rebounds','assists','pra'].map(f=>`<option value="${f}" ${f===topField?'selected':''}>${f==='all'?'General':esc(marketLabels[f])}</option>`).join('')}</select><select onchange="topCapture=this.value;show('top')"><option value="">Última captura</option>${archives.slice().reverse().map(a=>`<option value="${esc(a.captured)}" ${topCapture===a.captured?'selected':''}>${esc(stamp(a.captured))}</option>`).join('')}</select><p>Una selección por jugador. Ranking experimental, no probabilidad futura. ${frozen?'Captura histórica congelada antes del primer partido.':'Provisional hasta el primer partido.'}</p><small>${entry?`Cobertura ${entry.coverage}/${entry.total} partidos · ${esc(stamp(entry.captured))}`:'Sin captura disponible'}</small></section>${rows.length&&stale?staleNotice():''}${!smart46?moduleNotice('smart_stats_v46.json','TOP'):rows.map((r,i)=>`<section class="panel trend"><div class="trendtop"><strong style="color:#fb923c">#${i+1}</strong><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(r.game.split('|').slice(1).join(' – '))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · Descanso del modelo ${num(r.rest)} h · ${esc(stale?'Estado médico no confirmado':pfStatus({status:r.availability}))}</p>${r.load?`<p>Carga últimos 7 días: ${num(r.load.minutes7)} min · ${r.load.games7} partidos. Media últimos 3: ${num(r.load.minutes3)} min.</p>`:''}${probabilityCard49(r,entry,stale)}${stale?'':contextPlayer48(r)}${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</section>`).join('')||'<section class="panel">Sin candidatos registrados.</section>'}`;
 }
 function topAudit(){const entries=Object.entries(smart46?.rankings||{}).filter(([day,e])=>Date.now()>=Date.parse(e.first_tip||e.captured)&&Date.now()>=Math.min(...(d.games||[]).filter(g=>g[0]===day).map(g=>Date.parse(g[6]))));const status=r=>typeof r.hit==='boolean'?(r.hit?'Cumplida':'Fallida'):r.status==='DNP'?'No jugó':r.status==='missing'?'Sin datos':'Pendiente';return `<section class="panel"><h2>Auditoría TOP 4.6.1</h2><p>Última captura anterior al primer partido. Las capturas anteriores se consultan en TOP.</p>${[5,10].map(n=>a42ring('TOP '+n,entries.flatMap(([day,e])=>(e.groups.all||[]).slice(0,n)).filter(r=>typeof r.hit==='boolean'))).join('')}${['points','rebounds','assists','pra'].map(f=>a42ring(marketLabels[f],entries.flatMap(([day,e])=>e.groups[f]||[]).filter(r=>typeof r.hit==='boolean'))).join('')}${entries.sort((a,b)=>b[0].localeCompare(a[0])).map(([day,e])=>{const rows=e.groups.all||[], a=rows.filter(r=>typeof r.hit==='boolean');return `<details class="panel"><summary>${esc(day)} · ${a.filter(r=>r.hit).length}/${a.length} aciertos · ${rows.length-a.length} sin evaluar</summary><p>Captura: ${esc(stamp(e.captured))} · Cobertura ${e.coverage}/${e.total}</p>${rows.map((r,i)=>`<p>#${i+1} ${esc(r.name)} · ${r.target}+ ${esc(marketLabels[r.metric])} · ${esc(status(r))}${typeof r.hit==='boolean'?' · Real: '+num(r.actual):''}</p>`).join('')}</details>`}).join('')}</section>`;}
 function smartAudit(){const games=Object.values(smart44?.games||{}), rows=games.flatMap(g=>g.rows||[]), ev=rows.filter(r=>typeof r.hit==='boolean');return `<section class="panel"><div class="brand">SMART STATS · 4.6</div><h2>Auditoría independiente</h2>${a42ring('Smart Stats',ev)}<p>${rows.length-ev.length} sin evaluar · ${games.length} partidos registrados</p>${Object.keys(marketLabels).map(f=>{const a=ev.filter(r=>r.metric===f);return `<p>${esc(marketLabels[f])}: ${a.filter(r=>r.hit).length}/${a.length} · Error medio ${num(a42mean(a.map(r=>Math.abs(r.actual-r.projection))))}</p>`}).join('')}${[...new Set(games.map(g=>g.date))].sort().reverse().map(day=>{const a=games.filter(g=>g.date===day).flatMap(g=>g.rows).filter(r=>typeof r.hit==='boolean');return `<p>${esc(day)} · ${a.length?a.filter(r=>r.hit).length+'/'+a.length:'Pendiente'}</p>`}).join('')}<small>Histórico anterior separado. No son probabilidades calibradas.</small></section>`;}
@@ -961,7 +968,7 @@ function smartEmpty(g,a){
  else reason='No hay selecciones con comprobación médica vigente.';
  return '<p>'+esc(reason)+'</p>';
 }
-function highlights(){if(smartLegacy)return `<button onclick="smartLegacy=false;show('highlights')">Volver a Smart Stats</button>`+legacyHighlights();const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());return `<section class="panel"><div class="brand">SMART STATS · 4.6</div><h2>Cantidades objetivas</h2><p>Umbral experimental basado en proyección y medianas recientes. Frecuencia histórica, no probabilidad futura. Las bajas y dudas conocidas se excluyen. Sin confirmación no significa disponible.</p><p>Informe ESPN: ${esc(stamp(d.injuries?.checked))} · <a href="https://official.nba.com/nba-injury-report-2026-27-season/">Parte oficial NBA (consulta manual)</a></p><input type="date" value="${esc(highlightDay||today)}" onchange="highlightDay=this.value;show('highlights')"><button onclick="smartLegacy=true;show('highlights')">Tendencias anteriores</button></section>${(d.games||[]).filter(g=>g[0]===(highlightDay||today)).map(g=>{const a=smart44?.games?.[key(g)];return `<section class="panel"><div class="highlighthead">${logo(g[1])}<h3>${esc(g[1])} – ${esc(g[2])}</h3>${logo(g[2])}</div>${Date.parse(g[6])-Date.now()>86400000?'<p style="color:#f59e0b">Análisis provisional · más de 24 horas hasta el partido</p>':''}${(a?.rows||[]).filter(r=>a.final || (a.medical_available && r.medical?.fresh && Date.now()-Date.parse(r.medical.checked)<=3600000 && Date.now()>=Date.parse(r.medical.checked))).map(r=>`<div class="trend"><div class="trendtop"><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(pfStatus({status:r.availability}))} · ESPN ${esc(stamp(r.medical?.checked))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Proyección ${num(r.projection)} · Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · 10: ${r.h10}/10 · ${r.n20} disponibles (máx. 20): ${r.h20}/${r.n20} · Histórico disponible: ${r.season_hits}/${r.season_n}</p><small>Descanso del modelo ${num(r.rest)} h · Defensa ${num(r.defense)} · Ritmo ${num(r.pace)}</small>${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</div>`).join('')||smartEmpty(g,a)}</section>`}).join('')}`;}
+function highlights(){if(smartLegacy)return `<button onclick="smartLegacy=false;show('highlights')">Volver a Smart Stats</button>`+legacyHighlights();const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());return `<section class="panel"><div class="brand">SMART STATS · 4.6</div><h2>Cantidades objetivas</h2><p>Umbral experimental basado en proyección y medianas recientes. Frecuencia histórica, no probabilidad futura. Las bajas y dudas conocidas se excluyen. Sin confirmación no significa disponible.</p><p>Informe ESPN: ${esc(stamp(d.injuries?.checked))} · <a href="https://official.nba.com/nba-injury-report-2026-27-season/">Parte oficial NBA (consulta manual)</a></p><input type="date" value="${esc(highlightDay||today)}" onchange="highlightDay=this.value;show('highlights')"><button onclick="smartLegacy=true;show('highlights')">Tendencias anteriores</button></section>${(d.games||[]).filter(g=>g[0]===(highlightDay||today)).map(g=>{const a=smart44?.games?.[key(g)];const stale=Boolean(a&&!a.final&&(!a.medical_available||!(a.rows||[]).every(reportCurrent)));return `<section class="panel"><div class="highlighthead">${logo(g[1])}<h3>${esc(g[1])} – ${esc(g[2])}</h3>${logo(g[2])}</div>${Date.parse(g[6])-Date.now()>86400000?'<p style="color:#f59e0b">Análisis provisional · más de 24 horas hasta el partido</p>':''}${stale&&(a.rows||[]).length?staleNotice():''}${!smart44?moduleNotice('smart_stats_v45.json','tendencias'):(a?.rows||[]).map(r=>`<div class="trend"><div class="trendtop"><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(stale?'Estado médico no confirmado':pfStatus({status:r.availability}))} · ESPN ${esc(stamp(r.medical?.checked))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>${stale?'Proyección archivada':'Proyección'} ${num(r.projection)} · Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · 10: ${r.h10}/10 · ${r.n20} disponibles (máx. 20): ${r.h20}/${r.n20} · Histórico disponible: ${r.season_hits}/${r.season_n}</p><small>Descanso del modelo ${num(r.rest)} h · Defensa ${num(r.defense)} · Ritmo ${num(r.pace)}</small>${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</div>`).join('')||smartEmpty(g,a)}</section>`}).join('')}`;}
 const tabs={
 games:'Jornada',
 pred:'Pronósticos',
@@ -1136,48 +1143,67 @@ Actualización: ${esc(stamp(d.updated))}
 }
 }
 
+const moduleState={};
+let loading=false, initialized=false, baseError='';
+const modules=[
+ ['smart_stats_v46.json',v=>{if(!v.rankings)throw Error('Formato TOP');smart46=v;},['top','audit']],
+ ['smart_stats_v45.json',v=>{if(!v.games)throw Error('Formato tendencias');smart44=v;},['highlights','audit']],
+ ['probability_49.json',v=>probability49=v,['top','audit']],
+ ['context_48.json',v=>context48=v,['top','audit']],
+ ['audit_v41.json',v=>audit41=v,['audit']],
+ ['probability_47.json',v=>{if(!Array.isArray(v.scores))throw Error('Formato calibración');probability47=v;},['audit']],
+ ['team_engine_50.json',v=>team50=v,['audit']],
+ ['market_audit.json',v=>{if(!v.days)throw Error('Formato auditoría');dailyAudit=v;},['audit']],
+ ['market_comparison.json',v=>{if(!Array.isArray(v.comparisons))throw Error('Formato mercado');marketData=v;},['market']],
+ ['player_predictions.json',v=>{if(!v.predictions)throw Error('Formato jugadores');individual=v;},['pred','games','players','highlights','audit']]
+];
+function statusUpdate(){
+ const age=(Date.now()-Date.parse(d.updated))/60000;
+ const p=Object.entries(moduleState).filter(([k,v])=>v==='loading').length;
+ const failed=Object.entries(moduleState).filter(([k,v])=>v==='error').map(([k])=>k.replace('.json',''));
+ const message='ESPN · '+stamp(d.updated)+(Number.isFinite(age)&&age>60?' · DATOS DESACTUALIZADOS ('+Math.floor(age)+' min)':'')+
+ (baseError?' · Error de actualización: '+baseError:'')+(p?' · Cargando '+p+' módulos…':'')+
+ (failed.length?' · Módulos sin actualizar: '+failed.join(', '):'');
+ const el=document.getElementById('status');el.textContent=message+' ';
+ const btn=document.createElement('button');btn.textContent='Actualizar';btn.onclick=()=>load();btn.disabled=loading;el.appendChild(btn);
+}
+function renderSafe(){try{show(tab);}catch(e){console.error('Render',tab,e);main.innerHTML='<section class="panel">No se pudo mostrar este módulo. Pulsa Actualizar o cambia de pestaña.</section>';}}
+async function readJson(file,ms=20000){
+ const controller=new AbortController();
+ let timer;
+ try{
+  return await Promise.race([
+   (async()=>{const response=await fetch(file+'?ts='+Date.now(),{cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);return await response.json();})(),
+   new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Tiempo agotado'));},ms);})
+  ]);
+ }finally{clearTimeout(timer);}
+}
 async function load(){
-
-try{
-
-let r=await fetch('data.json?ts='+Date.now(),{
-cache:'no-store'
-});
-
-if(!r.ok)throw Error('HTTP '+r.status);
-
-d=await r.json();
-date=d.date||new Date().toISOString().slice(0,10);
-date=(d.games||[]).filter(g=>Date.parse(g[6])>Date.now()).sort((a,b)=>Date.parse(a[6])-Date.parse(b[6]))[0]?.[0]||date;highlightDay=date;
-document.getElementById('status').textContent='ESPN · '+stamp(d.updated)+' · Cargando módulos adicionales…';
-show('pred');
-async function optional(file,assign){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(file+'?ts='+Date.now(),{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);assign(await r.json());}catch(e){console.warn(file,e);}finally{clearTimeout(timer);}}
-await Promise.all([
-optional('team_engine_50.json',v=>team50=v),
-optional('player_predictions.json',v=>{if(v.predictions)individual=v;}),
-optional('market_comparison.json',v=>{if(Array.isArray(v.comparisons))marketData=v;}),
-optional('market_audit.json',v=>{if(v.days)dailyAudit=v;}),
-optional('audit_v41.json',v=>audit41=v),
-optional('probability_49.json',v=>probability49=v),
-optional('context_48.json',v=>context48=v),
-optional('probability_47.json',v=>{if(Array.isArray(v.scores))probability47=v;}),
-optional('smart_stats_v46.json',v=>smart46=v),
-optional('smart_stats_v45.json',v=>smart44=v),
-optional('threshold_probabilities_v362.json',v=>{if(v.games)thresholds=v;})
-]);
-document.getElementById('status').textContent='ESPN · '+stamp(d.updated)+' · Base '+(d.model_version||'—')+' · Motor '+(d.experimental_quality?.version||'no disponible')+' · Jugadores '+(individual?.version||'no disponible');
-show(tab);
-
-}catch(e){
-
-document.getElementById('status').textContent=
-'Error al cargar: '+e.message;
-
+ if(loading)return;
+ loading=true;statusUpdate();
+ try{
+  const next=await readJson('data.json');
+  if(!Array.isArray(next.games))throw Error('Formato de data.json');
+  const changed=next.updated!==d.updated;
+  d=next;baseError='';
+  if(!initialized){
+   date=d.date||new Date().toISOString().slice(0,10);
+   date=d.games.filter(g=>Date.parse(g[6])>Date.now()).sort((a,b)=>Date.parse(a[6])-Date.parse(b[6]))[0]?.[0]||date;
+   highlightDay=date;tab='pred';initialized=true;
+  }
+  for(const [file] of modules)moduleState[file]='loading';
+  statusUpdate();if(changed||!main.innerHTML)renderSafe();
+  await Promise.allSettled(modules.map(async ([file,assign,tabs])=>{
+   try{assign(await readJson(file,file==='player_predictions.json'?30000:15000));moduleState[file]='ok';}
+   catch(e){moduleState[file]='error';console.warn(file,e);}
+   finally{statusUpdate();if(tabs.includes(tab))renderSafe();}
+  }));
+ }catch(e){baseError=e.message;console.warn('data.json',e);if(!initialized)main.textContent='No se han podido cargar los datos. Pulsa Actualizar.';}
+ finally{loading=false;statusUpdate();}
 }
-}
-
 load();
-
+setInterval(load,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
 </script>
 </body>
 </html>
