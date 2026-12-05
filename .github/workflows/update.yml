@@ -16,6 +16,37 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Restore full historical archives
+        run: |
+          python - <<'PY'
+          import gzip, hashlib, json
+          from pathlib import Path
+          names = ("threshold_probabilities.json", "threshold_probabilities_v362.json", "player_predictions.json")
+          for name in names:
+              folder = Path("history_store") / name
+              manifest = folder / "manifest.json"
+              if not manifest.exists():
+                  continue
+              meta = json.loads(manifest.read_text())
+              def read_blob(parts):
+                  raw = gzip.decompress(b"".join((folder / part).read_bytes() for part in parts))
+                  if hashlib.sha256(raw).hexdigest() != parts[0].split(".")[0]:
+                      raise RuntimeError("Historical archive failed verification: " + name)
+                  return json.loads(raw)
+              data = read_blob(meta["base"])
+              data[meta["field"]] = {}
+              for key, entry in meta["games"].items():
+                  row = read_blob(entry["header"])
+                  row["snapshots"] = [read_blob(ref) for ref in entry["snapshots"]]
+                  data[meta["field"]][key] = row
+              raw = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+              if hashlib.sha256(raw).hexdigest() != meta["sha256"]:
+                  raise RuntimeError("Historical archive failed verification: " + name)
+              target = Path(name + ".restore.tmp")
+              target.write_bytes(raw)
+              target.replace(name)
+              print("Restored full history:", name, len(raw), "bytes")
+          PY
       - name: Update NBA data
         run: python update.py
       - name: Team Prediction Engine 3.4
@@ -53,16 +84,98 @@ jobs:
       - name: Team Intelligence 5.0 (experimental)
         continue-on-error: true
         run: python team_engine_50.py
+      - name: Archive full historical data without losing snapshots
+        run: |
+          python - <<'PY'
+          import gzip, hashlib, json
+          from datetime import datetime, timezone
+          from pathlib import Path
+          names = ("threshold_probabilities.json", "threshold_probabilities_v362.json", "player_predictions.json")
+          root = Path("history_store")
+          chunk_size = 32 * 1024 * 1024
+          def serialize(data):
+              return json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+          for name in names:
+              path = Path(name)
+              data = json.loads(path.read_text())
+              folder = root / name
+              folder.mkdir(parents=True, exist_ok=True)
+              field = "predictions" if name == "player_predictions.json" else "games"
+              if not isinstance(data[field], dict):
+                  raise ValueError("Invalid history schema: " + name)
+              referenced = set()
+              def write_blob(value):
+                  raw = serialize(value)
+                  key = hashlib.sha256(raw).hexdigest()
+                  compressed = gzip.compress(raw, compresslevel=6, mtime=0)
+                  chunks = [compressed[i:i+chunk_size] for i in range(0, len(compressed), chunk_size)]
+                  parts = []
+                  for i, chunk in enumerate(chunks):
+                      part = f"{key}.{i:05d}.gzbin"
+                      dest = folder / part
+                      if not dest.exists() or dest.read_bytes() != chunk:
+                          dest.write_bytes(chunk)
+                      parts.append(part)
+                      referenced.add(part)
+                  if gzip.decompress(b"".join((folder / part).read_bytes() for part in parts)) != raw:
+                      raise RuntimeError("Archive verification failed: " + name)
+                  return parts
+              # Retain every snapshot; content-addressing leaves old captures unchanged in Git.
+              base = {k: v for k, v in data.items() if k != field}
+              games = {}
+              for key, entry in data[field].items():
+                  header = {k: v for k, v in entry.items() if k != "snapshots"}
+                  games[key] = {"header": write_blob(header),
+                                "snapshots": [write_blob(s) for s in entry["snapshots"]]}
+              # Restore reconstructs the base followed by the game dictionary.
+              canonical = {**base, field: {k: {**{a:b for a,b in v.items() if a != "snapshots"}, "snapshots":v["snapshots"]} for k,v in data[field].items()}}
+              meta = {"field": field, "base": write_blob(base), "games": games,
+                      "sha256": hashlib.sha256(serialize(canonical)).hexdigest()}
+              (folder / "manifest.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
+              for stale in folder.glob("*.gzbin"):
+                  if stale.name not in referenced:
+                      stale.unlink()
+              print("Archived full historical data:", name, len(referenced), "chunks")
+          # The website needs only the most recent valid pregame player snapshot,
+          # plus the full audit. The complete history remains in history_store.
+          path = Path("player_predictions.json")
+          data = json.loads(path.read_text())
+          now = datetime.now(timezone.utc)
+          def stamp(v):
+              return datetime.fromisoformat(v.replace("Z", "+00:00"))
+          for entry in data.get("predictions", {}).values():
+              tip = stamp(entry["start"])
+              valid = [s for s in entry.get("snapshots", []) if stamp(s["created"]) <= now and stamp(s["created"]) < tip]
+              entry["snapshots"] = [max(valid, key=lambda s: stamp(s["created"]))] if valid else []
+          path.write_bytes(serialize(data))
+          print("Lightweight player file:", path.stat().st_size, "bytes")
+          PY
       - name: Save NBA data
         run: |
           git config user.name "NBA Intelligence Bot"
           git config user.email "nba-bot@users.noreply.github.com"
-          git add data.json player_predictions.json probability_data.json threshold_probabilities.json threshold_probabilities_v362.json market_comparison.json market_audit.json audit_v41.json smart_stats_v45.json smart_stats_v46.json probability_47.json context_48.json probability_49.json
+          git add data.json player_predictions.json probability_data.json market_comparison.json market_audit.json audit_v41.json smart_stats_v45.json smart_stats_v46.json probability_47.json context_48.json probability_49.json
           if [ -f team_engine_50.json ]; then
             git add team_engine_50.json
           fi
           if [ -f market_data.json ]; then
             git add market_data.json
           fi
+          git add -A -- history_store
+          git rm --cached --ignore-unmatch -- threshold_probabilities.json threshold_probabilities_v362.json
+          # Avoid tracking raw legacy files: all bytes are verified in history_store.
+          # Check every staged file before committing; never silently discard data.
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          files = subprocess.check_output(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]).decode().split("\0")
+          for name in filter(None, files):
+              size = Path(name).stat().st_size
+              if size >= 100 * 1024 * 1024:
+                  raise RuntimeError(f"GitHub file limit: {name} ({size} bytes)")
+          PY
           git diff --cached --quiet || git commit -m "Update NBA predictions and daily audit"
-          git push
+          if ! git push; then
+            git pull --rebase
+            git push
+          fi
