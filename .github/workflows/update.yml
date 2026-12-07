@@ -81,6 +81,10 @@ jobs:
         run: python context_48.py
       - name: Probability Intelligence 4.9
         run: python probability_49.py
+      - name: Market TOP 6.0
+        env:
+          MOVIODDS_API_KEY: ${{ secrets.MOVIODDS_API_KEY }}
+        run: python market_top_60.py
       - name: Team Intelligence 5.0 (experimental)
         continue-on-error: true
         run: python team_engine_50.py
@@ -155,6 +159,9 @@ jobs:
           git config user.name "NBA Intelligence Bot"
           git config user.email "nba-bot@users.noreply.github.com"
           git add data.json player_predictions.json probability_data.json market_comparison.json market_audit.json audit_v41.json smart_stats_v45.json smart_stats_v46.json probability_47.json context_48.json probability_49.json
+          if [ -f market_top_60.json ]; then
+            git add market_top_60.json
+          fi
           if [ -f team_engine_50.json ]; then
             git add team_engine_50.json
           fi
@@ -179,3 +186,4 @@ jobs:
             git pull --rebase
             git push
           fi
+
