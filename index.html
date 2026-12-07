@@ -141,6 +141,7 @@ button,input,select{background:#1e2939;border-color:var(--border);padding:9px;mi
 .capture-note{border-left:3px solid var(--yellow);color:var(--muted)}.capture-note b{color:var(--yellow)}.m60-card .progress{height:5px;margin:9px 0;background:#28364a}.m60-card .progress div{background:#85b8fa}.m60-card .streak span{min-width:15px}
 @media(min-width:760px){nav#nav{left:50%;right:auto;transform:translateX(-50%);width:min(680px,100%);border-radius:14px 14px 0 0;border:1px solid var(--border)}.container{padding-left:22px;padding-right:22px}.home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.a42brand h1{font-size:24px}}
 
+.teamquote{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:9px;background:#101824;border:1px solid var(--border);border-radius:10px;margin:5px 0}.teamquote-name{min-width:0;overflow-wrap:anywhere}.teamquote small{display:block;font-size:10px;color:var(--muted)}.teamquote strong{font-size:17px;display:block}.teamquote-prob{text-align:right}.teamquote .progress{grid-column:1/-1;height:4px;margin:0}.teamquote .progress div{background:#85b8fa}.teamquote-title{margin:14px 0 5px;font-size:13px;color:var(--muted)}.teammarket details{margin-top:12px}.teammarket>p{font-size:11px}.teamquote .m60-price{padding:6px;border-radius:8px}.teamquote-name b{font-size:13px}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-title" content="NBA Lab">
@@ -1240,8 +1241,17 @@ function jornadaTabs62(){
 function teamMarket62(g){
  const e=market60?.team_market?.[key(g)], snap=e?.snapshots?.at(-1);
  if(!snap)return `<p class="muted">${e?.status==='no_recognised_team_markets'?'MoviOdds no ha entregado cuotas de equipos compatibles en la última captura.':'Sin captura de mercado de equipos verificada.'}</p>${e?.checked?`<small>Última comprobación: ${esc(stamp(e.checked))}</small>`:''}${e?.diagnostics?`<details><summary>Diagnóstico de la fuente</summary><p>${esc(Object.keys(e.diagnostics.groups||{}).join(' · ')||'Sin mercados recibidos')}</p></details>`:''}`;
- const age=Math.max(0,Date.now()-Date.parse(snap.captured));
- return `<details><summary>Mercado registrado · ${esc(stamp(snap.captured))}</summary><small>MoviOdds / Bet365.com · captura archivada, no verificada en España. ${Math.floor(age/60000)} min desde la captura.</small><div class="tablewrap"><table><tr><th>Mercado</th><th>Selección original</th><th>Cuota registrada</th></tr>${snap.quotes.map(q=>`<tr><td>${esc(q.group)}</td><td>${esc([q.side,q.line,q.label].filter(Boolean).join(' · '))}</td><td>${num(q.odds)}</td></tr>`).join('')}</table></div></details>`;
+ const quotes=snap.quotes.filter(q=>Number.isFinite(q.odds)&&q.odds>1);
+ const main=quotes.filter(q=>q.group==='Game Lines');
+ const alt=quotes.filter(q=>q.group!=='Game Lines');
+ const names={'Money Line':'Ganador','Spread':'Hándicap','Total':'Total de puntos'};
+ const row=q=>{const type=names[q.line]||(q.group.includes('Spread')?'Hándicap alternativo':'Otro mercado');
+ const selection=q.side==='Over'?'Más de':q.side==='Under'?'Menos de':q.side;
+ const label=q.label?(' '+q.label.replace(/^[OU] +/,'')):'';
+ const p=100/q.odds;
+ return `<div class="teamquote"><div class="teamquote-name"><small>${esc(type)}</small><b>${esc(selection+label)}</b></div><div class="m60-price"><small>Cuota</small><strong>${q.odds.toFixed(2)}</strong></div><div class="teamquote-prob"><small>Prob. implícita</small><strong>${p.toFixed(1)}%</strong></div><div class="progress" aria-hidden="true"><div style="width:${p}%"></div></div></div>`;};
+ const sections=['Money Line','Spread','Total'].map(k=>{const rows=main.filter(q=>q.line===k);return rows.length?`<h4 class="teamquote-title">${names[k]}</h4>${rows.map(row).join('')}`:'';}).join('');
+ return `<div class="teammarket"><small>Captura: ${esc(stamp(snap.captured))} · MoviOdds / Bet365.com</small>${sections}${alt.length?`<details><summary>Ver otros mercados (${alt.length})</summary>${alt.map(row).join('')}</details>`:''}<p class="muted">Probabilidad implícita = 1 / cuota; incluye margen de la casa. No es la probabilidad del motor ni una cuota en directo.</p></div>`;
 }
 function marginRow62(g){
  const a=original()[key(g)],b=experimental()[key(g)],r=valid(b,g)&&Number.isFinite(b.home_margin)?b:valid(a,g)&&Number.isFinite(a.home_margin)?a:null;
