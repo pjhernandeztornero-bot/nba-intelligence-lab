@@ -122,17 +122,26 @@ def capture_team_markets(state, games, board, now):
         fixture=fixture_for(g,board["matches"])
         if not fixture: continue
         quotes=[]
+        inventory={}
+        rejected={"unrecognized_group":0,"invalid_price":0,"inactive":0,"invalid_timestamp":0}
         for q in fixture.get("quotes",[]):
             group=str(q.get("group_name",""))
             price=q.get("odds_dec")
             changed=dt(q.get("ts"))
-            if norm(group) not in TEAM_GROUPS or not number(price) or price<=1: continue
-            if str(q.get("fixture_id"))!=str(fixture.get("id")) or q.get("suspended") or q.get("active") is False: continue
-            if not changed or changed>=tip or changed>generated+timedelta(seconds=30): continue
+            inventory[group[:120]]=inventory.get(group[:120],0)+1
+            if norm(group) not in TEAM_GROUPS:
+                rejected["unrecognized_group"]+=1; continue
+            if not number(price) or price<=1:
+                rejected["invalid_price"]+=1; continue
+            if str(q.get("fixture_id"))!=str(fixture.get("id")) or q.get("suspended") or q.get("active") is False:
+                rejected["inactive"]+=1; continue
+            if not changed or changed>=tip or changed>generated+timedelta(seconds=30):
+                rejected["invalid_timestamp"]+=1; continue
             quotes.append({"group":group,"side":str(q.get("side",""))[:100],
                 "line":str(q.get("line",""))[:100],"label":str(q.get("label",""))[:100],
                 "odds":price,"quote_ts":iso(changed)})
         entry=archive.setdefault(key(g),{"first_tip":iso(tip),"snapshots":[]})
+        entry["diagnostics"]={"groups":inventory,"rejected":rejected}
         if quotes:
             snaps=entry["snapshots"]
             snapshot={"captured":iso(now),"provider_generated":iso(generated),"quotes":quotes}
