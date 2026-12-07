@@ -1012,7 +1012,7 @@ function topView(){
 // Independent daily TOP audit: only the official frozen daily ranking.
 let topMode='ranking', topAuditDay='', topAuditField='unique';
 function topTabView(){
- return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='combo60'?'active':''}" onclick="topMode='combo60';show('top')">Combinadas</button><button class="${topMode==='crazy64'?'active':''}" onclick="topMode='crazy64';show('top')">Locas</button></section>`+(topMode==='market60'?market60View():topMode==='combo60'?combo60View():topMode==='crazy64'?crazyView64():topMode==='audit'?topDailyAudit():topView());
+ return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='combo60'?'active':''}" onclick="topMode='combo60';show('top')">Combinadas</button><button class="${topMode==='crazy64'?'active':''}" onclick="topMode='crazy64';show('top')">Bomba</button></section>`+(topMode==='market60'?market60View():topMode==='combo60'?combo60View():topMode==='crazy64'?crazyView64():topMode==='audit'?topDailyAudit():topView());
 }
 function topAuditDate(day){
  const dt=new Date(day+'T12:00:00Z');
@@ -1198,14 +1198,14 @@ function crazyAudit64(){
    const a=stats[c.rows.length];a.n++;if(c.rows.every(r=>r.hit))a.hits++;
   }
  }
- return `<section class="panel"><h3>Auditoría experimental · Combinadas locas</h3><p>Reconstrucción retrospectiva de la regla fija sobre capturas archivadas, no registro prospectivo independiente.</p>${Object.entries(stats).map(([n,a])=>`<div class="home-kpis">${metric(n+' registros · evaluados',a.n)}${metric('Aciertos conjuntos',a.hits+'/'+a.n)}</div>`).join('')}<small>Se excluyen ausencias, datos faltantes y pendientes.</small></section>`;
+ return `<section class="panel"><h3>Auditoría experimental · Combinadas bomba</h3><p>Reconstrucción retrospectiva de la regla fija sobre capturas archivadas, no registro prospectivo independiente.</p>${Object.entries(stats).map(([n,a])=>`<div class="home-kpis">${metric(n+' registros · evaluados',a.n)}${metric('Aciertos conjuntos',a.hits+'/'+a.n)}</div>`).join('')}<small>Se excluyen ausencias, datos faltantes y pendientes.</small></section>`;
 }
 function crazyView64(){
  const day=crazyDay64||date,e=market60?.days?.[day],a=market60?.attempts?.[day];
  const age=Date.now()-Date.parse(e?.provider_generated),started=Date.now()>=Date.parse(e?.first_tip);
  const fresh=!!e&&a?.captured===e.captured&&a.reason==='ok'&&age>=0&&age<=3600000&&e.rows.every(reportCurrent);
  const choices=started||fresh?crazyScenarios64(e):[];
- return `<section class="panel"><div class="brand">LABORATORIO EXPERIMENTAL</div><div class="toolbar"><h2>Combinadas locas</h2><input aria-label="Jornada" type="date" value="${esc(day)}" onchange="crazyDay64=this.value;show('top')"></div><p>Simulaciones de 3 a 5 registros de partidos diferentes. Cuota teórica mínima 5 y estimación individual mínima del 55%. Sin dinero real; no son cuotas conjuntas disponibles ni probabilidades calibradas.</p><small>${started?'Captura histórica':fresh?'Captura reciente · experimental':'Sin captura vigente verificada'}</small></section>`+
+ return `<section class="panel"><div class="brand">LABORATORIO EXPERIMENTAL</div><div class="toolbar"><h2>Combinadas bomba</h2><input aria-label="Jornada" type="date" value="${esc(day)}" onchange="crazyDay64=this.value;show('top')"></div><p>Simulaciones de 3 a 5 registros de partidos diferentes. Cuota teórica mínima 5 y estimación individual mínima del 55%. Sin dinero real; no son cuotas conjuntas disponibles ni probabilidades calibradas.</p><small>${started?'Captura histórica':fresh?'Captura reciente · experimental':'Sin captura vigente verificada'}</small></section>`+
  (choices.length?choices.map(c=>`<article class="panel"><h3>${c.rows.length} registros</h3><div class="home-kpis">${metric('Cuota teórica',num(c.odds))}${metric('Escenario independiente', (100*c.scenario).toFixed(1)+'%')}</div><small>Producto de estimaciones individuales bajo independencia hipotética. No es una probabilidad conjunta validada.</small>${c.rows.map(r=>`<div class="combo60-row"><div class="combo60-copy"><b>${esc(r.name)}</b><small>${esc(r.game.split('|').slice(1).join(' – '))}</small><strong>${num(r.target)}+ ${esc(marketLabels[r.metric]||r.metric)}</strong></div><div><b>${(100*r.probability).toFixed(1)}%</b><small> · ${num(r.odds)}</small></div></div>`).join('')}${started?'<p>'+esc(comboResult60(c.rows).label)+'</p>':''}</article>`).join(''):'<section class="panel">Sin suficientes registros compatibles con la regla. No se rellenan con datos inventados.</section>');
 }
 
