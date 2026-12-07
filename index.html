@@ -142,7 +142,7 @@ button,input,select{background:#1e2939;border-color:var(--border);padding:9px;mi
 @media(min-width:760px){nav#nav{left:50%;right:auto;transform:translateX(-50%);width:min(680px,100%);border-radius:14px 14px 0 0;border:1px solid var(--border)}.container{padding-left:22px;padding-right:22px}.home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.a42brand h1{font-size:24px}}
 
 .teamquote{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:9px;background:#101824;border:1px solid var(--border);border-radius:10px;margin:5px 0}.teamquote-name{min-width:0;overflow-wrap:anywhere}.teamquote small{display:block;font-size:10px;color:var(--muted)}.teamquote strong{font-size:17px;display:block}.teamquote-prob{text-align:right}.teamquote .progress{grid-column:1/-1;height:4px;margin:0}.teamquote .progress div{background:#85b8fa}.teamquote-title{margin:14px 0 5px;font-size:13px;color:var(--muted)}.teammarket details{margin-top:12px}.teammarket>p{font-size:11px}.teamquote .m60-price{padding:6px;border-radius:8px}.teamquote-name b{font-size:13px}
-.teammodel65{background:#14283b;border:1px solid #548db9;border-left:4px solid #85b8fa;border-radius:12px;padding:12px;margin:10px 0 16px}.teammodel65>small{color:#a7d4ff;font-size:11px}.teammodel65 h3{margin:6px 0;color:#c2e2ff}.teammodel65 p{font-size:12px;margin:8px 0}.teammodel65 details{margin-top:10px}</style>
+.teammodel65{background:#14283b;border:1px solid #548db9;border-left:4px solid #85b8fa;border-radius:12px;padding:12px;margin:10px 0 16px}.teammodel65>small{color:#a7d4ff;font-size:11px}.teammodel65 h3{margin:6px 0;color:#c2e2ff}.teammodel65 p{font-size:12px;margin:8px 0}.teammodel65 details{margin-top:10px}.games>.jornada-menu65,.games>.jornada-intro65{grid-column:1/-1;align-self:start;margin:0}.games>.jornada-menu65{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.games{align-items:start}.jornada-menu65 button{min-height:42px;height:auto}.compact-model-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0}.compact-model-line strong{color:#a7d4ff;font-size:20px}.teammodel65{padding:10px;margin:8px 0}.teammodel65 details{margin-top:4px}.compact-market65{margin-top:8px;font-size:13px}.jornada-intro65 h2{margin:0 0 4px}@media(max-width:620px){.games{grid-template-columns:minmax(0,1fr)}.jornada-menu65 button{font-size:11px}}</style>
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-title" content="NBA Lab">
 </head>
@@ -1236,17 +1236,15 @@ function teamLab50(){if(!team50)return '<section class="panel">Motor 5.0: pendie
 
 let jornada62='partidos';
 function jornadaTabs62(){
- return `<section class="panel topaudit-tabs" aria-label="Análisis de jornada">${[['partidos','Partidos'],['market','Mercado'],['margins','Márgenes'],['joint','Resultados conjuntos']].map(([k,v])=>`<button class="${jornada62===k?'active':''}" onclick="jornada62='${k}';show('pred')">${v}</button>`).join('')}</section>`;
+ return `<section class="panel topaudit-tabs jornada-menu65" aria-label="Análisis de jornada">${[['partidos','Partidos'],['market','Mercado'],['margins','Márgenes'],['joint','Resultados conjuntos']].map(([k,v])=>`<button class="${jornada62===k?'active':''}" onclick="jornada62='${k}';show('pred')">${v}</button>`).join('')}</section>`;
 }
 function teamModelHighlight65(g){
  const a=original()[key(g)],b=experimental()[key(g)];
  const usable=r=>valid(r,g)&&Number.isFinite(r.home_margin)&&[g[1],g[2]].includes(r.winner);
  const r=usable(b)?b:usable(a)?a:null;
- if(!r)return '<div class="teammodel65"><b>Predicción del motor</b><p>Sin pronóstico previo válido.</p></div>';
- const exp=r===b, close=Math.abs(r.home_margin)<3;
- const factors=Object.entries(r.factors||{}).filter(([k,v])=>Number.isFinite(v));
- const pct=v=>Number.isFinite(v)?num(v):'—';
- return `<section class="teammodel65"><small>PRONÓSTICO DESTACADO · ${exp?'EXPERIMENTAL':'ORIGINAL'}</small><h3>${close?'Partido igualado':esc(r.winner)+' · favorito del motor'}</h3><div class="home-kpis">${metric('Margen proyectado',num(Math.abs(r.home_margin))+' pts')}${metric('Marcador previsto',pct(r.projected_away)+' – '+pct(r.projected_home))}</div><div class="home-kpis">${metric('Descanso visitante',pct(r.away?.rest_hours)+' h')}${metric('Descanso local',pct(r.home?.rest_hours)+' h')}</div><p>Informe médico: ${exp?(r.injury_source_available?'disponible en la captura':'no verificado'):'consultar análisis original'}. Probabilidad calibrada: no disponible.</p><small>Captura del motor: ${esc(stamp(r.created))}</small><details><summary>Variables utilizadas y análisis completo</summary>${forecast(r,g,exp,true)}</details></section>`;
+ if(!r)return '<div class="teammodel65"><small>MODELO</small><b>Sin pronóstico previo válido</b></div>';
+ const close=Math.abs(r.home_margin)<3;
+ return `<div class="teammodel65"><small>PRONÓSTICO DEL MOTOR</small><div class="compact-model-line"><b>${close?'Partido igualado':esc(r.winner)}</b><strong>${num(Math.abs(r.home_margin))} pts</strong></div><details><summary>Ver análisis</summary>${forecast(r,g,r===b,true)}</details></div>`;
 }
 function teamMarket62(g){
  const e=market60?.team_market?.[key(g)], snap=e?.snapshots?.at(-1);
@@ -1266,7 +1264,7 @@ function teamMarket62(g){
 function marginRow62(g){
  const a=original()[key(g)],b=experimental()[key(g)],r=valid(b,g)&&Number.isFinite(b.home_margin)?b:valid(a,g)&&Number.isFinite(a.home_margin)?a:null;
  const final=g[3]!=null&&g[4]!=null, actual=final?g[4]-g[3]:null;
- return `<article class="panel"><h3>${logo(g[1])} ${esc(g[1])} – ${esc(g[2])} ${logo(g[2])}</h3><div class="home-kpis">${metric('Margen local estimado',r?signed(r.home_margin):'—')}${metric('Margen local real',actual===null?'—':signed(actual))}</div><small>Positivo = ventaja local; negativo = visitante. No es un hándicap recomendado.</small>${teamMarket62(g)}</article>`;
+ return `<article class="panel"><h3>${logo(g[1])} ${esc(g[1])} – ${esc(g[2])} ${logo(g[2])}</h3><div class="home-kpis">${metric('Margen local estimado',r?signed(r.home_margin):'—')}${metric('Margen local real',actual===null?'—':signed(actual))}</div><small>Positivo = ventaja local; negativo = visitante. No es un hándicap recomendado.</small><details class="compact-market65"><summary>Consultar mercado</summary>${teamMarket62(g)}</details></article>`;
 }
 function historicalJoint63(day, size, kind){
  const limit=String(day||'');
@@ -1300,7 +1298,7 @@ function joint62(games){
  return (games.length>1?jointHistoryCard63(date,games.length,'teams'):'')+`<section class="panel"><h2>Resultados conjuntos de la jornada</h2><p>Comprobación de todos los encuentros como conjunto, sin seleccionar apuestas ni calcular una probabilidad conjunta no validada.</p><div class="home-kpis">${metric('Evaluados',evaluated.length+'/'+rows.length)}${metric('Aciertos',hits)}</div><p>${rows.length&&evaluated.length===rows.length?(hits===rows.length?'Todos los resultados previstos coincidieron.':'No coincidieron todos los resultados previstos.'):'Evaluación conjunta pendiente o incompleta.'}</p>${rows.map(r=>`<div class="home-game">${logo(r.g[1])}<span>${esc(r.g[1])} – ${esc(r.g[2])}</span><b>${r.hit===null?'Pendiente':r.hit?'Acierto':'Fallo'}</b></div>`).join('')}</section>`;
 }
 function jornadaContent62(games){
- if(jornada62==='market')return '<section class="panel"><h2>Mercado por partido</h2><p>Capturas descriptivas, no precios en directo ni recomendaciones. Si la fuente no aporta un mercado compatible, no se muestra una cifra.</p></section>'+games.map(g=>`<article class="panel"><h3>${logo(g[1])} ${esc(g[1])} – ${esc(g[2])} ${logo(g[2])}</h3>${teamModelHighlight65(g)}${teamMarket62(g)}</article>`).join('');
+ if(jornada62==='market')return '<section class="panel jornada-intro65"><h2>Mercado por partido</h2><small>Pronóstico del motor y captura descriptiva.</small></section>'+games.map(g=>`<article class="panel"><h3>${logo(g[1])} ${esc(g[1])} – ${esc(g[2])} ${logo(g[2])}</h3>${teamModelHighlight65(g)}<details class="compact-market65"><summary>Consultar mercado</summary>${teamMarket62(g)}</details></article>`).join('');
  if(jornada62==='margins')return games.map(marginRow62).join('');
  if(jornada62==='joint')return joint62(games);
  return games.map(g=>gameCard(g,true)).join('');
