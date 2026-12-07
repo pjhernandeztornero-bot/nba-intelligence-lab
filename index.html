@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NBA Intelligence Lab 6.1</title>
 
 <style>
@@ -120,6 +120,27 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{font-size:1
 .combo60-total{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid #79572d;background:#29231e;border-radius:12px;margin-top:5px}
 .combo60-total small{display:block}.combo60-total>strong{color:var(--blue);font-size:25px}.combo60-note{font-size:12px;margin-bottom:0}
 @media(max-width:350px){.combo60-row{gap:5px}.combo60-row .avatar{width:31px}.combo60-copy>strong{font-size:15px}}
+
+/* 6.1 mobile-first dashboard */
+:root{--bg:#0b1019;--panel:#151d2a;--border:#293546;--blue:#8cb9fa;--muted:#a6b2c3;--text:#f3f6fc}
+body{background:var(--bg);line-height:1.45}
+.container{max-width:1080px;padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+header{padding:4px 0 8px;display:flex;align-items:center;justify-content:space-between}
+header .brand,header p{display:none}.a42brand h1{font-size:19px;letter-spacing:-.55px;margin:0}.a42brand svg{width:30px;height:30px}.a42brand h1 span{font-size:11px;color:var(--muted)}
+nav#nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:100;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--border);background:#101824;overflow:visible}
+nav#nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;color:var(--muted);font-size:11px;min-height:56px;border-radius:10px;font-weight:600;padding:4px 0}
+nav#nav button.active{background:#24344d;color:#b8d4ff}nav#nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.panel,.game,.team{border-radius:13px;padding:12px;margin:8px 0}.panel h2,.panel h3{margin:6px 0 10px}h2{font-size:21px}h3{font-size:16px}
+button,input,select{background:#1e2939;border-color:var(--border);padding:9px;min-width:0}button.active{background:#293e60;color:#dceaff;border-color:#4d6b97}
+.verify61{display:block;margin:5px 0;padding:7px 10px;border-color:var(--border);background:transparent;font-size:11px}.verify61 summary{color:var(--muted);cursor:pointer}.verify61 p{font-size:12px}
+.status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0 10px;font-size:11px;overflow-wrap:anywhere}.status button{flex-shrink:0;font-size:11px;padding:6px 10px}
+.topaudit-tabs{display:flex;gap:5px;padding:5px;background:transparent;border:0}.topaudit-tabs button{flex:1;font-size:12px;padding:9px 4px}
+.m60-price{background:#202c3e}.m60-price strong{color:var(--text)}.m60-grid>div{background:#101824}.m60-pick h3{font-size:18px;margin:3px 0 7px}
+.m60-grid strong{font-size:17px}.m60-grid small{font-size:10px}.m60-card details{font-size:12px}.m60-card .streak{margin-top:8px}
+.home-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.home-kpis .metric{padding:12px}.home-kpis .metric b{font-size:22px}.home-link{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;white-space:normal;margin:5px 0}.home-game{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 0;border-top:1px solid var(--border);font-size:12px}.home-game .logo{width:32px;height:32px;object-fit:contain}.home-game span{flex:1}.home-game small{white-space:nowrap}
+.capture-note{border-left:3px solid var(--yellow);color:var(--muted)}.capture-note b{color:var(--yellow)}.m60-card .progress{height:5px;margin:9px 0;background:#28364a}.m60-card .progress div{background:#85b8fa}.m60-card .streak span{min-width:15px}
+@media(min-width:760px){nav#nav{left:50%;right:auto;transform:translateX(-50%);width:min(680px,100%);border-radius:14px 14px 0 0;border:1px solid var(--border)}.container{padding-left:22px;padding-right:22px}.home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.a42brand h1{font-size:24px}}
+
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-title" content="NBA Lab">
@@ -134,8 +155,8 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{font-size:1
 <p>TOP · Jornada · Auditoría</p>
 </header>
 
-<nav id="nav"></nav>
-<aside class="verify61" aria-label="Aviso importante"><span class="verify61-icon" aria-hidden="true">⚠</span><div><strong>Verifica siempre los datos.</strong><p>Las estadísticas, bajas, predicciones y cuotas pueden contener errores o estar desactualizadas. Contrasta con fuentes oficiales. Proyecto informativo: no garantiza resultados ni asume responsabilidad por decisiones o pérdidas derivadas de su uso.</p></div></aside>
+<nav id="nav" aria-label="Navegación principal"></nav>
+<details class="verify61"><summary>Información y límites de los datos</summary><p>Estadísticas y predicciones experimentales; pueden contener errores. Contrasta con fuentes oficiales. No garantizan resultados.</p></details>
 <div id="status" class="status">Cargando datos...</div>
 <div id="summary" class="grid"></div>
 <main id="main"></main>
@@ -989,9 +1010,9 @@ function topView(){
  return `<section class="panel"><div class="brand">TOP SMART STATS · 4.6.1</div><h2>TOP 10 de la jornada</h2><input type="date" value="${esc(day)}" onchange="topDay=this.value;topCapture='';show('top')"><select onchange="topField=this.value;show('top')">${['all','points','rebounds','assists','pra'].map(f=>`<option value="${f}" ${f===topField?'selected':''}>${f==='all'?'General':esc(marketLabels[f])}</option>`).join('')}</select><select onchange="topCapture=this.value;show('top')"><option value="">Última captura</option>${archives.slice().reverse().map(a=>`<option value="${esc(a.captured)}" ${topCapture===a.captured?'selected':''}>${esc(stamp(a.captured))}</option>`).join('')}</select><p>Una selección por jugador. Ranking experimental, no probabilidad futura. ${frozen?'Captura histórica congelada antes del primer partido.':'Provisional hasta el primer partido.'}</p><small>${entry?`Cobertura ${entry.coverage}/${entry.total} partidos · ${esc(stamp(entry.captured))}`:'Sin captura disponible'}</small></section>${rows.length&&stale?staleNotice():''}${!smart46?moduleNotice('smart_stats_v46.json','TOP'):rows.map((r,i)=>`<section class="panel trend"><div class="trendtop"><strong style="color:#fb923c">#${i+1}</strong><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(r.game.split('|').slice(1).join(' – '))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · Descanso del modelo ${num(r.rest)} h · ${esc(stale?'Estado médico no confirmado':pfStatus({status:r.availability}))}</p>${r.load?`<p>Carga últimos 7 días: ${num(r.load.minutes7)} min · ${r.load.games7} partidos. Media últimos 3: ${num(r.load.minutes3)} min.</p>`:''}${probabilityCard49(r,entry,stale)}${stale?'':contextPlayer48(r)}${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</section>`).join('')||'<section class="panel">Sin candidatos registrados.</section>'}`;
 }
 // Independent daily TOP audit: only the official frozen daily ranking.
-let topMode='market60', topAuditDay='', topAuditField='unique';
+let topMode='ranking', topAuditDay='', topAuditField='unique';
 function topTabView(){
- return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='audit'?'active':''}" onclick="topMode='audit';show('top')">Auditoría TOP</button><button class="${topMode==='combo60'?'active':''}" onclick="topMode='combo60';show('top')">Combinadas</button></section>`+(topMode==='market60'?market60View():topMode==='combo60'?combo60View():topMode==='audit'?topDailyAudit():topView());
+ return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='combo60'?'active':''}" onclick="topMode='combo60';show('top')">Combinadas</button></section>`+(topMode==='market60'?market60View():topMode==='combo60'?combo60View():topMode==='audit'?topDailyAudit():topView());
 }
 function topAuditDate(day){
  const dt=new Date(day+'T12:00:00Z');
@@ -1064,7 +1085,7 @@ function topDailyAudit(){
  const phaseText={upcoming:'Aún no iniciada',finished:'Jornada finalizada',started:'Jornada iniciada · evaluación en curso',unknown:'Inicio no confirmado'}[phase];
  const fields=[['unique','Todas las TOP'],['all','General'],['points','Puntos'],['rebounds','Rebotes'],['assists','Asistencias'],['pra','PRA']];
  const recent=days.filter(day=>['started','finished'].includes(topAuditPhase(day,rankings[day])));
- return `<section class="panel"><div class="brand">PERFORMANCE LAB · TOP</div><h2>Auditoría TOP por jornada</h2><div class="topaudit-controls"><label>Jornada<select aria-label="Jornada auditada" onchange="topAuditDay=this.value;show('top')">${days.map(day=>`<option value="${esc(day)}" ${day===topAuditDay?'selected':''}>${esc(topAuditDate(day))}</option>`).join('')}</select></label><label>Categoría<select aria-label="Categoría auditada" onchange="topAuditField=this.value;show('top')">${fields.map(([f,l])=>`<option value="${f}" ${f===topAuditField?'selected':''}>${l}</option>`).join('')}</select></label></div><p><b class="${phase==='finished'?'green':''}">${phaseText}</b></p><small>Captura: ${esc(stamp(entry.captured))} · Cobertura ${esc(entry.coverage??'—')}/${esc(entry.total??'—')} partidos.</small><p class="muted">${official?'Se evalúa únicamente el TOP oficial guardado antes del primer encuentro, sin mezclar versiones. Todas las listas se auditan y las selecciones repetidas se cuentan una sola vez.':'Las selecciones todavía no están cerradas; no se contabilizan aciertos ni fallos.'}</p><div class="topaudit-grid">${topAuditTile('Todas las TOP · sin duplicados',auditRows(allRows))}${topAuditTile('TOP 10 general',auditRows(general))}</div><div class="topaudit-grid topaudit-categories">${fields.slice(2).map(([f,l])=>topAuditTile(l,auditRows(groups[f]||[]))).join('')}</div></section>
+ return `<section class="panel"><div class="brand">PERFORMANCE LAB · TOP</div><h2>Auditoría TOP por jornada</h2><div class="topaudit-controls"><label>Jornada<select aria-label="Jornada auditada" onchange="topAuditDay=this.value;show('audit')">${days.map(day=>`<option value="${esc(day)}" ${day===topAuditDay?'selected':''}>${esc(topAuditDate(day))}</option>`).join('')}</select></label><label>Categoría<select aria-label="Categoría auditada" onchange="topAuditField=this.value;show('audit')">${fields.map(([f,l])=>`<option value="${f}" ${f===topAuditField?'selected':''}>${l}</option>`).join('')}</select></label></div><p><b class="${phase==='finished'?'green':''}">${phaseText}</b></p><small>Captura: ${esc(stamp(entry.captured))} · Cobertura ${esc(entry.coverage??'—')}/${esc(entry.total??'—')} partidos.</small><p class="muted">${official?'Se evalúa únicamente el TOP oficial guardado antes del primer encuentro, sin mezclar versiones. Todas las listas se auditan y las selecciones repetidas se cuentan una sola vez.':'Las selecciones todavía no están cerradas; no se contabilizan aciertos ni fallos.'}</p><div class="topaudit-grid">${topAuditTile('Todas las TOP · sin duplicados',auditRows(allRows))}${topAuditTile('TOP 10 general',auditRows(general))}</div><div class="topaudit-grid topaudit-categories">${fields.slice(2).map(([f,l])=>topAuditTile(l,auditRows(groups[f]||[]))).join('')}</div></section>
  <section class="panel"><h3>Resultado de la jornada · ${esc(fields.find(([f])=>f===topAuditField)?.[1]||'General')}</h3><div class="topaudit-overview"><div><small>Porcentaje de acierto</small><b>${topAuditPct(c)}</b></div><div><small>Evaluados</small><b>${c.evaluated}/${c.total}</b></div></div>${topAuditBar(c)}<div class="topaudit-counts"><span class="green">✓ ${c.hits} aciertos</span><span class="red">✕ ${c.misses} fallos</span><span>${c.dnp} no jugaron</span><span>${c.missing} sin datos</span><span>${c.pending} pendientes</span></div><small>El porcentaje solo usa aciertos y fallos evaluados. No jugar, datos ausentes y pendientes se muestran por separado.</small></section>
  <section class="panel"><h3>Detalle del TOP · ${esc(topAuditDate(topAuditDay))}</h3>${rows.map((r,i)=>{
   const [status,cls,symbol]=topAuditResult(r);
@@ -1072,7 +1093,7 @@ function topDailyAudit(){
   const diff=has&&typeof r.target==='number'?r.actual-r.target:null;
   return `<article class="topaudit-row"><div class="topaudit-rowhead"><b class="topaudit-rank">${topAuditField==='unique'?'•':'#'+(i+1)}</b><img class="avatar" loading="lazy" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div class="topaudit-name"><b>${esc(r.name)}</b><small>${esc(String(r.game||'').split('|').slice(1).join(' – '))}</small>${r.positions?'<small>'+r.positions.map(([f,n])=>esc(fields.find(([k])=>k===f)?.[1]||f)+' #'+n).join(' · ')+'</small>':''}</div><span class="topaudit-badge ${cls}">${symbol} ${status}</span></div><div class="topaudit-values"><div><small>Objetivo · ${esc(marketLabels[r.metric]||r.metric)}</small><b>${num(r.target)}+</b></div><div><small>Resultado real</small><b class="${cls==='good'?'green':cls==='bad'?'red':''}">${has?num(r.actual):'—'}</b></div><div><small>Diferencia</small><b>${diff===null?'—':signed(diff)}</b></div></div></article>`;
  }).join('')||'<p>Sin candidatos registrados en esta categoría y jornada.</p>'}</section>
- <section class="panel"><h3>Historial por jornada</h3><small>Todas las TOP, sin duplicados · pulsa una fecha para revisar sus resultados.</small><div class="topaudit-days">${recent.map(day=>{const rr=topAuditUnique(rankings[day].groups||{}), dc=topAuditCounts(rr);return `<button class="topaudit-day ${day===topAuditDay?'selected':''}" data-day="${esc(day)}" onclick="topAuditDay=this.dataset.day;topAuditField='unique';show('top')"><span>${esc(topAuditDate(day))}</span>${topAuditBar(dc)}<b>${topAuditPct(dc)}</b><small>${dc.hits}/${dc.evaluated} aciertos</small></button>`;}).join('')||'<p>Sin jornadas iniciadas todavía.</p>'}</div></section>`;
+ <section class="panel"><h3>Historial por jornada</h3><small>Todas las TOP, sin duplicados · pulsa una fecha para revisar sus resultados.</small><div class="topaudit-days">${recent.map(day=>{const rr=topAuditUnique(rankings[day].groups||{}), dc=topAuditCounts(rr);return `<button class="topaudit-day ${day===topAuditDay?'selected':''}" data-day="${esc(day)}" onclick="topAuditDay=this.dataset.day;topAuditField='unique';show('audit')"><span>${esc(topAuditDate(day))}</span>${topAuditBar(dc)}<b>${topAuditPct(dc)}</b><small>${dc.hits}/${dc.evaluated} aciertos</small></button>`;}).join('')||'<p>Sin jornadas iniciadas todavía.</p>'}</div></section>`;
 }
 
 function topAudit(){const entries=Object.entries(smart46?.rankings||{}).filter(([day,e])=>Date.now()>=Date.parse(e.first_tip||e.captured)&&Date.now()>=Math.min(...(d.games||[]).filter(g=>g[0]===day).map(g=>Date.parse(g[6]))));const status=r=>typeof r.hit==='boolean'?(r.hit?'Cumplida':'Fallida'):r.status==='DNP'?'No jugó':r.status==='missing'?'Sin datos':'Pendiente';return `<section class="panel"><h2>Auditoría TOP 4.6.1</h2><p>Última captura anterior al primer partido. Las capturas anteriores se consultan en TOP.</p>${[5,10].map(n=>a42ring('TOP '+n,entries.flatMap(([day,e])=>(e.groups.all||[]).slice(0,n)).filter(r=>typeof r.hit==='boolean'))).join('')}${['points','rebounds','assists','pra'].map(f=>a42ring(marketLabels[f],entries.flatMap(([day,e])=>e.groups[f]||[]).filter(r=>typeof r.hit==='boolean'))).join('')}${entries.sort((a,b)=>b[0].localeCompare(a[0])).map(([day,e])=>{const rows=e.groups.all||[], a=rows.filter(r=>typeof r.hit==='boolean');return `<details class="panel"><summary>${esc(day)} · ${a.filter(r=>r.hit).length}/${a.length} aciertos · ${rows.length-a.length} sin evaluar</summary><p>Captura: ${esc(stamp(e.captured))} · Cobertura ${e.coverage}/${e.total}</p>${rows.map((r,i)=>`<p>#${i+1} ${esc(r.name)} · ${r.target}+ ${esc(marketLabels[r.metric])} · ${esc(status(r))}${typeof r.hit==='boolean'?' · Real: '+num(r.actual):''}</p>`).join('')}</details>`}).join('')}</section>`;}
@@ -1092,8 +1113,21 @@ function smartEmpty(g,a){
  return '<p>'+esc(reason)+'</p>';
 }
 function highlights(){if(smartLegacy)return `<button onclick="smartLegacy=false;show('highlights')">Volver a Smart Stats</button>`+legacyHighlights();const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());return `<section class="panel"><div class="brand">SMART STATS · 4.6</div><h2>Cantidades objetivas</h2><p>Umbral experimental basado en proyección y medianas recientes. Frecuencia histórica, no probabilidad futura. Las bajas y dudas conocidas se excluyen. Sin confirmación no significa disponible.</p><p>Informe ESPN: ${esc(stamp(d.injuries?.checked))} · <a href="https://official.nba.com/nba-injury-report-2026-27-season/">Parte oficial NBA (consulta manual)</a></p><input type="date" value="${esc(highlightDay||today)}" onchange="highlightDay=this.value;show('highlights')"><button onclick="smartLegacy=true;show('highlights')">Tendencias anteriores</button></section>${(d.games||[]).filter(g=>g[0]===(highlightDay||today)).map(g=>{const a=smart44?.games?.[key(g)];const stale=Boolean(a&&!a.final&&(!a.medical_available||!(a.rows||[]).every(reportCurrent)));return `<section class="panel"><div class="highlighthead">${logo(g[1])}<h3>${esc(g[1])} – ${esc(g[2])}</h3>${logo(g[2])}</div>${Date.parse(g[6])-Date.now()>86400000?'<p style="color:#f59e0b">Análisis provisional · más de 24 horas hasta el partido</p>':''}${stale&&(a.rows||[]).length?staleNotice():''}${!smart44?moduleNotice('smart_stats_v45.json','tendencias'):(a?.rows||[]).map(r=>`<div class="trend"><div class="trendtop"><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(stale?'Estado médico no confirmado':pfStatus({status:r.availability}))} · ESPN ${esc(stamp(r.medical?.checked))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>${stale?'Proyección archivada':'Proyección'} ${num(r.projection)} · Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · 10: ${r.h10}/10 · ${r.n20} disponibles (máx. 20): ${r.h20}/${r.n20} · Histórico disponible: ${r.season_hits}/${r.season_n}</p><small>Descanso del modelo ${num(r.rest)} h · Defensa ${num(r.defense)} · Ritmo ${num(r.pace)}</small>${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</div>`).join('')||smartEmpty(g,a)}</section>`}).join('')}`;}
-const tabs={top:'TOP',pred:'Jornada',players:'Jugadores',audit:'Auditoría',lab:'Más'};
+const tabs={home:'Inicio',pred:'Jornada',top:'TOP 10',audit:'Auditoría',lab:'Más'};
+const navIcons={home:'<path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/>',pred:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',top:'<path d="M5 20V13h3v7m3 0V8h3v12m3 0V3h3v17"/>',audit:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 13l3 3 5-6"/>',lab:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
+function home61(){
+ const games=(d.games||[]).filter(g=>g[0]===date), entry=market60?.days?.[date];
+ return `<section class="panel"><div class="toolbar"><h2>Resumen de jornada</h2><input aria-label="Fecha" type="date" value="${esc(date)}" onchange="date=this.value;show('home')"></div><div class="home-kpis">${metric('Partidos',games.length)}${metric('Capturas registradas',entry?.rows?.length??'—')}</div><h3>Partidos</h3>${games.map(g=>`<div class="home-game">${logo(g[1])}<span>${esc(g[1])} · ${esc(g[2])}</span>${logo(g[2])}<small>${esc(stamp(g[6]))}</small></div>`).join('')}<button class="home-link" onclick="show('pred')">Ir a jornada <span>→</span></button></section><section class="panel"><h3>Estadísticas y seguimiento</h3><button class="home-link" onclick="topMode='ranking';topDay=date;show('top')">TOP estadístico <span>→</span></button><button class="home-link" onclick="show('audit')">Auditoría independiente <span>→</span></button></section>`;
+}
 let market60=null, marketDay60='';
+let marketAuditDay61='';
+function marketAudit61(){
+ const days=Object.keys(market60?.days||{}).sort().reverse();
+ if(!days.length)return '<section class="panel"><h3>Auditoría de mercado</h3><p>Sin capturas registradas.</p></section>';
+ if(!days.includes(marketAuditDay61))marketAuditDay61=days[0];
+ const entry=market60.days[marketAuditDay61], rows=entry.rows||[], evaluated=rows.filter(r=>typeof r.hit==='boolean'), hits=evaluated.filter(r=>r.hit).length;
+ return `<section class="panel"><div class="toolbar"><h3>Auditoría de mercado</h3><select aria-label="Jornada de mercado" onchange="marketAuditDay61=this.value;show('audit')">${days.map(day=>`<option value="${esc(day)}" ${day===marketAuditDay61?'selected':''}>${esc(day)}</option>`).join('')}</select></div><div class="home-kpis">${metric('Evaluadas',evaluated.length+'/'+rows.length)}${metric('Acierto',evaluated.length?Math.round(100*hits/evaluated.length)+'%':'—')}</div><p>${hits} cumplidas · ${evaluated.length-hits} fallidas · ${rows.filter(r=>r.status==='DNP').length} no jugaron · ${rows.filter(r=>r.status==='missing').length} sin datos · ${rows.filter(r=>r.status==='pending').length} pendientes.</p><small>Captura registrada: ${esc(stamp(entry.captured))}. No se mezcla con la auditoría TOP original.</small></section>`;
+}
 function market60View(){
  const day=marketDay60||date;
  const entry=market60?.days?.[day], attempt=market60?.attempts?.[day];
@@ -1105,14 +1139,14 @@ function market60View(){
  const results=rows.filter(r=>typeof r.hit==='boolean'), wins=results.filter(r=>r.hit).length;
  const dnp=rows.filter(r=>r.status==='DNP').length, missing=rows.filter(r=>r.status==='missing').length;
  const reasons={model_pending:'Esperando una captura estadística y médica actualizada.',no_exact_lines:'No hay líneas de mercado que coincidan exactamente con nuestro TOP.',provider_error:'No se pudo comprobar el proveedor de cuotas.'};
- const phase=started?'Histórico · última captura anterior al inicio':current?'Captura reciente · provisional':'Sin cuotas vigentes verificadas';
+ const phase=started?'Histórico · última captura anterior al inicio':current?'Captura reciente · provisional':entry?'Captura archivada · no vigente':'Sin captura disponible';
  const head=`<section class="panel m60-intro"><div class="brand">NBA INTELLIGENCE · MARKET</div><div class="toolbar"><h2>TOP 10 · Mercado</h2><input aria-label="Jornada" type="date" value="${esc(day)}" onchange="marketDay60=this.value;show('top')"></div><div class="m60-tag ${current&&!started?'green':''}">${esc(phase)}</div><p>Estadísticas de nuestro TOP con la línea exacta de mercado. Orden del motor, no por cuota.</p><small>MoviOdds · Bet365.com · No verificado en Bet365 España.</small>${entry?`<p class="m60-time">Captura: ${esc(stamp(entry.captured))} · ${entry.coverage}/${entry.total} partidos encontrados</p>`:''}</section>`;
  const stats=started&&rows.length?`<section class="panel"><h3>Auditoría de esta jornada · Mercado</h3><div class="m60-grid"><div><small>Acierto</small><strong>${results.length?Math.round(100*wins/results.length)+'%':'—'}</strong></div><div><small>Cumplidas</small><strong class="green">${wins}</strong></div><div><small>Fallidas</small><strong class="red">${results.length-wins}</strong></div></div><div class="progress"><div style="width:${results.length?100*wins/results.length:0}%"></div></div><p>${results.length}/${rows.length} evaluadas · ${dnp} no jugaron · ${missing} sin datos · ${rows.length-results.length-dnp-missing} pendientes.</p></section>`:'';
- const notice=!market60?moduleNotice('market_top_60.json','mercado'):!started&&!current?`<section class="panel"><b>${esc(reasons[attempt?.reason]||'Esperando cuotas y datos recientes.')}</b><p>El TOP original sigue disponible. No se rellenan posiciones con precios estimados.</p></section>`:!rows.length?`<section class="panel">Sin captura previa para esta jornada. No se reconstruyen cuotas históricas.</section>`:'';
- const cards=started||current?rows.map(r=>{
+ const notice=!market60?moduleNotice('market_top_60.json','mercado'):!started&&!current?`<section class="panel"><b>${esc(reasons[attempt?.reason]||'Esperando cuotas y datos recientes.')}</b><p>Las cifras archivadas, si existen, no son cuotas vigentes. El TOP original sigue disponible. No se inventan precios.</p></section>`:!rows.length?`<section class="panel">Sin captura previa para esta jornada. No se reconstruyen cuotas históricas.</section>`:'';
+ const cards=rows.length?rows.map(r=>{
  const g=(r.game||'').split('|'); const evaluated=typeof r.hit==='boolean';
  const status=evaluated?(r.hit?'Cumplida':'Fallida'):r.status==='DNP'?'No jugó':r.status==='missing'?'Sin datos':'Pendiente';
- return `<article class="panel m60-card"><div class="m60-player"><span class="m60-rank">#${r.rank}</span><img class="avatar" alt="" loading="lazy" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div class="m60-name"><b>${esc(r.name)}</b><small>${esc(r.team)}</small></div><div class="m60-price"><small>${started?'Cuota registrada':'Cuota decimal'}</small><strong>${Number(r.odds).toFixed(2)}</strong></div></div><div class="m60-match">${logo(g[1])}<span>${esc(g[1])} — ${esc(g[2])}</span>${logo(g[2])}</div><div class="m60-pick"><h3>${r.target}+ ${esc(marketLabels[r.metric]||r.metric)}</h3>${started?`<span class="${evaluated?(r.hit?'green':'red'):''}">${esc(status)}${evaluated?' · '+num(r.actual):''}</span>`:''}</div><div class="m60-grid"><div><small>Últimos 15</small><strong class="green">${r.hits}/${r.sample}</strong></div><div><small>Proyección</small><strong>${num(r.projection)}</strong></div><div><small>Prob. experimental</small><strong>${typeof r.probability==='number'?(100*r.probability).toFixed(1)+'%':'—'}</strong></div></div><details><summary>Ver datos y cuota</summary><div class="streak">${(r.history||[]).map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Media ${num(r.mean)} · Últimos 5: ${r.h5}/5 · Último cambio informado de cuota: ${esc(stamp(r.quote_ts))}</p><p>Mercado ${esc(r.group)} · Probabilidad experimental condicionada a jugar, no garantía. La cuota puede cambiar o no estar disponible en España.</p></details></article>`;
+ return `<article class="panel m60-card"><div class="m60-player"><span class="m60-rank">#${r.rank}</span><img class="avatar" alt="" loading="lazy" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div class="m60-name"><b>${esc(r.name)}</b><small>${esc(r.team)}</small></div><div class="m60-price"><small>${current&&!started?'Cuota decimal':'Cuota archivada'}</small><strong>${Number(r.odds).toFixed(2)}</strong></div></div><div class="m60-match">${logo(g[1])}<span>${esc(g[1])} — ${esc(g[2])}</span>${logo(g[2])}</div><div class="m60-pick"><h3>${r.target}+ ${esc(marketLabels[r.metric]||r.metric)}</h3>${started?`<span class="${evaluated?(r.hit?'green':'red'):''}">${esc(status)}${evaluated?' · '+num(r.actual):''}</span>`:''}</div><div class="progress" aria-label="Frecuencia últimos 15"><div style="width:${r.sample?Math.max(0,Math.min(100,100*r.hits/r.sample)):0}%"></div></div><div class="m60-grid"><div><small>Últimos 15</small><strong class="green">${r.hits}/${r.sample}</strong></div><div><small>Proyección</small><strong>${num(r.projection)}</strong></div><div><small>Prob. experimental</small><strong>${typeof r.probability==='number'?(100*r.probability).toFixed(1)+'%':'—'}</strong></div></div><details><summary>Ver datos y cuota</summary><div class="streak">${(r.history||[]).map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Media ${num(r.mean)} · Últimos 5: ${r.h5}/5 · Último cambio informado de cuota: ${esc(stamp(r.quote_ts))}</p><p>Mercado ${esc(r.group)} · Probabilidad experimental condicionada a jugar, no garantía. La cuota puede cambiar o no estar disponible en España.</p></details></article>`;
  }).join(''):'';
  return head+stats+notice+cards;
 }
@@ -1149,7 +1183,7 @@ function combo60View(){
  }).join('')+(combos.length<2?'<section class="panel"><small>La combinación de 3 requiere tres encuentros distintos con cuotas coincidentes.</small></section>':'')+'<section class="panel"><small>Simulación informativa sin dinero real. El resultado histórico solo se evalúa cuando todas las estadísticas son válidas; una ausencia se distingue de un fallo.</small></section>';
 }
 
-function lab60(){return `<section class="panel"><h2>Explorar análisis</h2><div class="m60-menu"><button onclick="show('highlights')">Tendencias</button><button onclick="show('games')">Resultados</button><button onclick="show('teams')">Equipos</button><button onclick="show('market')">Mercado anterior</button><button onclick="show('analytics')">Analítica</button><button onclick="show('method')">Metodología</button></div></section>`+teamLab50()+probabilityAudit49()+contextView48()+calibration47();}
+function lab60(){return `<section class="panel"><h2>Explorar análisis</h2><div class="m60-menu"><button onclick="show('players')">Jugadores y bajas</button><button onclick="show('highlights')">Tendencias</button><button onclick="show('games')">Resultados</button><button onclick="show('teams')">Equipos</button><button onclick="show('market')">Mercado anterior</button><button onclick="show('analytics')">Analítica</button><button onclick="show('method')">Metodología</button></div></section>`+teamLab50()+probabilityAudit49()+contextView48()+calibration47();}
 
 let team50=null;
 function teamLab50(){if(!team50)return '<section class="panel">Motor 5.0: pendiente de datos.</section>';return `<section class="panel"><h2>Laboratorio de equipos 5.0</h2><p>Experimental · modelo elegido en entrenamiento: ${esc(team50.chosen)}. No sustituye el pronóstico actual.</p><div class="tablewrap"><table><tr><th>Modelo</th><th>Aciertos</th><th>Error margen</th></tr>${Object.entries(team50.test||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.hits}/${v.n}</td><td>${num(v.mae)}</td></tr>`).join('')}</table></div><p>Auditoría en directo: ${(team50.audit||[]).filter(r=>r.hit).length}/${(team50.audit||[]).length}</p><details><summary>Pronósticos experimentales registrados</summary>${Object.entries(team50.forecasts||{}).map(([k,r])=>`<p>${esc(k)} · ${esc(r.winner)} · margen local ${num(r.home_margin)} · ${esc(stamp(r.created))}</p>`).join('')}</details></section>`;}
@@ -1161,9 +1195,9 @@ document.getElementById('nav').innerHTML=
 
 Object.entries(tabs).map(([k,v])=>`
 
-<button class="${(k===t||(k==='lab'&&['highlights','games','market','analytics','teams','method'].includes(t)))?'active':''}"
+<button class="${(k===t||(k==='lab'&&['highlights','games','market','analytics','teams','method','players'].includes(t)))?'active':''}"
 onclick="show('${k}')">
-${v}
+<svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[k]}</svg><span>${v}</span>
 </button>
 
 `).join('');
@@ -1198,6 +1232,7 @@ ${games.map(g=>gameCard(g,t==='pred')).join('')||
 </div>`;
 }
 
+if(t==='home')main.innerHTML=home61();
 if(t==='top')main.innerHTML=topTabView();
 if(t==='highlights'){document.getElementById('summary').innerHTML='';main.innerHTML=highlights();}
 if(t==='market'){main.innerHTML=marketView();marketResults();}
@@ -1205,7 +1240,7 @@ if(t==='market'){main.innerHTML=marketView();marketResults();}
 if(t==='analytics')main.innerHTML=analytics();
 
 if(t==='lab')main.innerHTML=lab60();
-if(t==='audit')main.innerHTML=visualAudit()+topAudit()+`<details class="panel"><summary>Laboratorio de modelos</summary>${teamLab50()+probabilityAudit49()+contextView48()+calibration47()}</details>`+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
+if(t==='audit')main.innerHTML='<section class="panel"><h2>Auditoría</h2><small>Todos los resultados del laboratorio, separados por modelo y jornada.</small></section>'+topDailyAudit()+marketAudit61()+`<details class="panel"><summary>Auditoría de equipos y modelos</summary>${visualAudit()+topAudit()}</details>`+`<details class="panel"><summary>Laboratorio de modelos</summary>${teamLab50()+probabilityAudit49()+contextView48()+calibration47()}</details>`+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
 
 if(t==='players'){
 
@@ -1320,7 +1355,7 @@ Actualización: ${esc(stamp(d.updated))}
 const moduleState={};
 let loading=false, initialized=false, baseError='';
 const modules=[
- ['market_top_60.json',v=>{if(!v.days)throw Error('Formato mercado 6.0');market60=v;},['top']],
+ ['market_top_60.json',v=>{if(!v.days)throw Error('Formato mercado 6.0');market60=v;},['top','home','audit']],
  ['smart_stats_v46.json',v=>{if(!v.rankings)throw Error('Formato TOP');smart46=v;},['top','audit']],
  ['smart_stats_v45.json',v=>{if(!v.games)throw Error('Formato tendencias');smart44=v;},['highlights','audit']],
  ['probability_49.json',v=>probability49=v,['top','audit','lab']],
@@ -1364,7 +1399,7 @@ async function load(){
   if(!initialized){
    date=d.date||new Date().toISOString().slice(0,10);
    date=d.games.filter(g=>Date.parse(g[6])>Date.now()).sort((a,b)=>Date.parse(a[6])-Date.parse(b[6]))[0]?.[0]||date;
-   highlightDay=date;tab='top';initialized=true;
+   highlightDay=date;tab='home';initialized=true;
   }
   for(const [file] of modules)moduleState[file]='loading';
   statusUpdate();if(changed||!main.innerHTML)renderSafe();
