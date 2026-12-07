@@ -1,0 +1,37 @@
+name: Test MoviOdds coverage
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check NBA market coverage (no data saved)
+        env:
+          MOVIODDS_API_KEY: ${{ secrets.MOVIODDS_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          from collections import Counter
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          key = os.environ.get('MOVIODDS_API_KEY')
+          if not key:
+              sys.exit('Missing repository secret MOVIODDS_API_KEY')
+          request = Request('https://moviodds.com/odds?sport=basketball&site=com', headers={'X-API-Key': key, 'Accept': 'application/json'})
+          try:
+              with urlopen(request, timeout=30) as response:
+                  data = json.load(response)
+          except HTTPError as e:
+              sys.exit('MoviOdds HTTP ' + str(e.code))
+          except (URLError, TimeoutError, ValueError):
+              sys.exit('MoviOdds unavailable or non-JSON response')
+          games = [g for g in data.get('matches', []) if str(g.get('league', '')).strip().upper() == 'NBA' and not g.get('in_play')]
+          groups = Counter(str(q.get('group_name', 'unknown'))[:120].replace('\n', ' ') for g in games for q in g.get('quotes', []))
+          print('Upcoming NBA fixtures:', len(games))
+          print('Market groups and quote counts:', json.dumps(groups, ensure_ascii=False))
+          print('Plan market scope:', 'main only' if data.get('markets') == 'main' else 'not explicitly restricted')
+          print('Check covers .com data, not verified against Spain.')
+          PY
