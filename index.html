@@ -1012,7 +1012,7 @@ function topView(){
 // Independent daily TOP audit: only the official frozen daily ranking.
 let topMode='ranking', topAuditDay='', topAuditField='unique';
 function topTabView(){
- return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='combo60'?'active':''}" onclick="topMode='combo60';show('top')">Combinadas</button></section>`+(topMode==='market60'?market60View():topMode==='combo60'?combo60View():topMode==='audit'?topDailyAudit():topView());
+ return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='combo60'?'active':''}" onclick="topMode='combo60';show('top')">Combinadas</button><button class="${topMode==='crazy64'?'active':''}" onclick="topMode='crazy64';show('top')">Locas</button></section>`+(topMode==='market60'?market60View():topMode==='combo60'?combo60View():topMode==='crazy64'?crazyView64():topMode==='audit'?topDailyAudit():topView());
 }
 function topAuditDate(day){
  const dt=new Date(day+'T12:00:00Z');
@@ -1164,6 +1164,51 @@ function comboResult60(rows){
  if(!rows.every(r=>typeof r.hit==='boolean'))return {label:'Pendiente',color:''};
  return rows.every(r=>r.hit)?{label:'Cumplida',color:'green'}:{label:'Fallida',color:'red'};
 }
+
+let crazyDay64='';
+function crazyScenarios64(entry){
+ const rows=(entry?.rows||[]).filter(r=>r.game&&r.id&&Number.isFinite(r.odds)&&r.odds>1&&Number.isFinite(r.probability)&&r.probability>=0.55&&r.probability<=1).slice(0,10);
+ const out=[];
+ for(let n=3;n<=5;n++){
+  let candidates=[];
+  function visit(start,picked){
+   if(picked.length===n){
+    const odds=picked.reduce((x,r)=>x*r.odds,1);
+    const scenario=picked.reduce((x,r)=>x*r.probability,1);
+    if(odds>=5)candidates.push({rows:picked.slice(),odds,scenario});
+    return;
+   }
+   for(let i=start;i<rows.length;i++){
+    const r=rows[i];if(picked.some(x=>x.game===r.game||String(x.id)===String(r.id)))continue;
+    visit(i+1,[...picked,r]);
+   }
+  }
+  visit(0,[]);
+  candidates.sort((a,b)=>b.scenario-a.scenario||b.odds-a.odds);
+  if(candidates.length)out.push(candidates[0]);
+ }
+ return out;
+}
+function crazyAudit64(){
+ const stats={3:{n:0,hits:0},4:{n:0,hits:0},5:{n:0,hits:0}};
+ for(const e of Object.values(market60?.days||{})){
+  if(!(Date.parse(e.first_tip)<Date.now()))continue;
+  for(const c of crazyScenarios64(e)){
+   if(!c.rows.every(r=>typeof r.hit==='boolean'&&r.status!=='DNP'&&r.status!=='missing'))continue;
+   const a=stats[c.rows.length];a.n++;if(c.rows.every(r=>r.hit))a.hits++;
+  }
+ }
+ return `<section class="panel"><h3>Auditoría experimental · Combinadas locas</h3><p>Reconstrucción retrospectiva de la regla fija sobre capturas archivadas, no registro prospectivo independiente.</p>${Object.entries(stats).map(([n,a])=>`<div class="home-kpis">${metric(n+' registros · evaluados',a.n)}${metric('Aciertos conjuntos',a.hits+'/'+a.n)}</div>`).join('')}<small>Se excluyen ausencias, datos faltantes y pendientes.</small></section>`;
+}
+function crazyView64(){
+ const day=crazyDay64||date,e=market60?.days?.[day],a=market60?.attempts?.[day];
+ const age=Date.now()-Date.parse(e?.provider_generated),started=Date.now()>=Date.parse(e?.first_tip);
+ const fresh=!!e&&a?.captured===e.captured&&a.reason==='ok'&&age>=0&&age<=3600000&&e.rows.every(reportCurrent);
+ const choices=started||fresh?crazyScenarios64(e):[];
+ return `<section class="panel"><div class="brand">LABORATORIO EXPERIMENTAL</div><div class="toolbar"><h2>Combinadas locas</h2><input aria-label="Jornada" type="date" value="${esc(day)}" onchange="crazyDay64=this.value;show('top')"></div><p>Simulaciones de 3 a 5 registros de partidos diferentes. Cuota teórica mínima 5 y estimación individual mínima del 55%. Sin dinero real; no son cuotas conjuntas disponibles ni probabilidades calibradas.</p><small>${started?'Captura histórica':fresh?'Captura reciente · experimental':'Sin captura vigente verificada'}</small></section>`+
+ (choices.length?choices.map(c=>`<article class="panel"><h3>${c.rows.length} registros</h3><div class="home-kpis">${metric('Cuota teórica',num(c.odds))}${metric('Escenario independiente', (100*c.scenario).toFixed(1)+'%')}</div><small>Producto de estimaciones individuales bajo independencia hipotética. No es una probabilidad conjunta validada.</small>${c.rows.map(r=>`<div class="combo60-row"><div class="combo60-copy"><b>${esc(r.name)}</b><small>${esc(r.game.split('|').slice(1).join(' – '))}</small><strong>${num(r.target)}+ ${esc(marketLabels[r.metric]||r.metric)}</strong></div><div><b>${(100*r.probability).toFixed(1)}%</b><small> · ${num(r.odds)}</small></div></div>`).join('')}${started?'<p>'+esc(comboResult60(c.rows).label)+'</p>':''}</article>`).join(''):'<section class="panel">Sin suficientes registros compatibles con la regla. No se rellenan con datos inventados.</section>');
+}
+
 function combo60View(){
  const day=marketDay60||date;
  const entry=market60?.days?.[day],attempt=market60?.attempts?.[day];
@@ -1294,7 +1339,7 @@ if(t==='market'){main.innerHTML=marketView();marketResults();}
 if(t==='analytics')main.innerHTML=analytics();
 
 if(t==='lab')main.innerHTML=lab60();
-if(t==='audit')main.innerHTML='<section class="panel"><h2>Auditoría</h2><small>Todos los resultados del laboratorio, separados por modelo y jornada.</small></section>'+topDailyAudit()+marketAudit61()+`<details class="panel"><summary>Resultados conjuntos de la jornada seleccionada</summary>${joint62((d.games||[]).filter(g=>g[0]===date))}</details>`+`<details class="panel"><summary>Auditoría de equipos y modelos</summary>${visualAudit()+topAudit()}</details>`+`<details class="panel"><summary>Laboratorio de modelos</summary>${teamLab50()+probabilityAudit49()+contextView48()+calibration47()}</details>`+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
+if(t==='audit')main.innerHTML='<section class="panel"><h2>Auditoría</h2><small>Todos los resultados del laboratorio, separados por modelo y jornada.</small></section>'+topDailyAudit()+marketAudit61()+crazyAudit64()+`<details class="panel"><summary>Resultados conjuntos de la jornada seleccionada</summary>${joint62((d.games||[]).filter(g=>g[0]===date))}</details>`+`<details class="panel"><summary>Auditoría de equipos y modelos</summary>${visualAudit()+topAudit()}</details>`+`<details class="panel"><summary>Laboratorio de modelos</summary>${teamLab50()+probabilityAudit49()+contextView48()+calibration47()}</details>`+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
 
 if(t==='players'){
 
