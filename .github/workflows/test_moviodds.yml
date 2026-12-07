@@ -34,4 +34,23 @@ jobs:
           print('Market groups and quote counts:', json.dumps(groups, ensure_ascii=False))
           print('Plan market scope:', 'main only' if data.get('markets') == 'main' else 'not explicitly restricted')
           print('Check covers .com data, not verified against Spain.')
+          wanted = {'Points O/U', 'Assists O/U', 'Rebounds O/U', 'Points, Assists & Rebounds O/U', 'Points', 'Assists', 'Rebounds', 'Points, Assists & Rebounds'}
+          fields = {'fixture_id','group_id','group_name','side','line','label','name','player','player_name','odds_dec','sel_id','phase','suspended','updated_at','last_update','server_time','ts','timestamp','period','market_key','status','active','source'}
+          print('Response metadata fields:', [k for k in data if k != 'matches'])
+          print('Response time metadata:', {k: data[k] for k in ('server_time','as_of','updated_at','generated_at','timestamp','site','markets') if k in data and isinstance(data[k], (str,int,float,bool))})
+          shown = set()
+          for g in games:
+              if not any(q.get('group_name') in wanted for q in g.get('quotes', [])):
+                  continue
+              if not shown:
+                  print('Fixture metadata:', json.dumps({k:g.get(k) for k in ('id','home','away','league','kickoff_utc','in_play','updated_at','last_update','source','site')}, ensure_ascii=False))
+              for group in sorted(wanted-shown):
+                  quotes=[q for q in g.get('quotes',[]) if q.get('group_name')==group]
+                  if not quotes:
+                      continue
+                  shown.add(group)
+                  print('Group:', group, 'quote keys:', sorted(quotes[0].keys()))
+                  for q in quotes[:4]:
+                      print('Example:', json.dumps({k:v for k,v in q.items() if k in fields},ensure_ascii=False))
+          print('Observed individual groups:', len(shown), '/',len(wanted))
           PY
