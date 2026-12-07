@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 5.0.1</title>
+<title>NBA Intelligence Lab 5.0.2</title>
 
 <style>
 :root{
@@ -87,7 +87,12 @@ body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-heig
 
 :root{--bg:#0b1419;--panel:#14232a;--border:#2a3d45;--blue:#77c7c3;--green:#55d9a1}body{background:var(--bg)}.container{max-width:1080px;padding:12px}nav{background:#0b1419;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{font-size:11px;padding:12px 2px;border-radius:10px;white-space:normal}button.active{background:#55d9a1;color:#10251f;border-color:#55d9a1}.game,.panel{padding:14px;border-radius:16px}.verdict{background:#102e29;border:1px solid #285348;border-radius:14px;padding:14px}.verdict h2{margin:5px 0 12px}.verdictgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.verdictgrid b{display:block;font-size:19px}.verdict p{font-size:12px}.analysisdetail{padding:12px 0}.trend{border:1px solid var(--border);border-radius:14px;padding:12px;margin:12px 0;background:#101d23}.trendtop{display:flex;gap:10px;align-items:center}.trendtop strong{margin-left:auto;color:var(--green);font-size:24px}.trend h3{margin:10px 0}.streak{display:flex;gap:3px;flex-wrap:wrap}.streak span{flex:1;min-width:22px;text-align:center;border-radius:5px;padding:4px 1px;font-size:11px;color:#eafaf2}.streak .yes{background:#216447}.streak .no{background:#853d48}.trend p{font-size:12px}.highlightfilters{margin:8px 0}.playerforecast{background:#14232a;border-color:var(--border)}.logo{width:48px;height:48px}
 :root{--bg:#111318;--panel:#1b2029;--border:#343b47;--blue:#fb923c;--green:#4ade80;--red:#fb7185;--muted:#aab4c3}body{background:radial-gradient(ellipse at top,#352318 0,var(--bg) 42%)}nav{background:#111318}button,input,select{background:#252b35}button.active{background:#f97316;border-color:#f97316;color:#151515}.verdict,.prediction{background:#29231e;border-color:#65432b}.trend,.playerforecast{background:#20252e;border-color:var(--border)}.brand{color:#fb923c}.a42brand{display:flex;align-items:center;gap:12px}.a42brand svg{width:48px;height:48px;flex-shrink:0}.a42grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.a42tile{text-align:center;border:1px solid var(--border);border-radius:16px;padding:12px 4px}.a42ring{margin:12px auto;width:100px;height:100px;border-radius:50%;background:conic-gradient(var(--green) var(--p),var(--miss) 0);display:grid;place-items:center}.a42ring b{width:76px;height:76px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:25px}.a42stat{margin:12px 0}.a42stat>span{display:block;font-size:12px}.a42track{height:9px;background:#343b47;border-radius:10px;overflow:hidden;margin:5px 0}.a42track i{display:block;height:100%;background:#fb923c;border-radius:10px}.a42track.real i{background:#60a5fa}.a42hist{padding:8px 0;border-bottom:1px solid var(--border)}.a42histrow{display:grid;grid-template-columns:1fr 85px;gap:8px;align-items:center}.a42person{display:flex;gap:10px;border-top:1px solid var(--border);padding:12px 0}.a42person>div{flex:1;min-width:0}.a42person small{display:block}.a42person .avatar{width:48px;height:48px}.a42person p{margin:5px 0}
-.perfgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.perfday{min-width:0;padding:5px 1px;display:flex;flex-direction:column;align-items:center;gap:3px;background:#252a34;color:#fff;border:1px solid #444;border-radius:8px}.perfday small{font-size:10px}.perfday b{font-size:13px}.perfday.perfgood{background:#14532d}.perfday.perfmid{background:#78350f}.perfday.perfbad{background:#7f1d1d}.perfnav{display:flex;justify-content:space-between;align-items:center;margin:12px 0}.perfday:disabled{opacity:.55}#perfdetail{scroll-margin-top:85px}.top49metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin:18px 0;padding:4px 0}.top49metrics small{display:block;color:#b8c2d0;font-size:13px;margin-bottom:8px}.top49metrics b{display:block;font-size:clamp(20px,3vw,28px);line-height:1.2;color:#f8fafc;overflow-wrap:anywhere}.top49metrics b.top49green{color:#4ade80}.top49metrics b.top49orange{color:#fb923c}.top49note{border-top:1px solid #374151;padding:12px 0;color:#b8c2d0;font-size:12px;line-height:1.5}@media(max-width:480px){.top49metrics{gap:16px 12px}.top49metrics small{font-size:12px}}</style>
+.perfgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.perfday{min-width:0;padding:5px 1px;display:flex;flex-direction:column;align-items:center;gap:3px;background:#252a34;color:#fff;border:1px solid #444;border-radius:8px}.perfday small{font-size:10px}.perfday b{font-size:13px}.perfday.perfgood{background:#14532d}.perfday.perfmid{background:#78350f}.perfday.perfbad{background:#7f1d1d}.perfnav{display:flex;justify-content:space-between;align-items:center;margin:12px 0}.perfday:disabled{opacity:.55}#perfdetail{scroll-margin-top:85px}.top49metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin:18px 0;padding:4px 0}.top49metrics small{display:block;color:#b8c2d0;font-size:13px;margin-bottom:8px}.top49metrics b{display:block;font-size:clamp(20px,3vw,28px);line-height:1.2;color:#f8fafc;overflow-wrap:anywhere}.top49metrics b.top49green{color:#4ade80}.top49metrics b.top49orange{color:#fb923c}.top49note{border-top:1px solid #374151;padding:12px 0;color:#b8c2d0;font-size:12px;line-height:1.5}@media(max-width:480px){.top49metrics{gap:16px 12px}.top49metrics small{font-size:12px}}.topaudit-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}.topaudit-tabs button{white-space:normal;padding:12px 6px;font-weight:700}.topaudit-controls,.topaudit-grid,.topaudit-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.topaudit-controls label{display:grid;gap:5px;font-size:12px;color:var(--muted)}.topaudit-controls select{width:100%;min-width:0}.topaudit-tile{display:grid;gap:6px;text-align:center;padding:13px 8px;background:#252b35;border:1px solid var(--border);border-radius:13px}.topaudit-number{font-size:30px;font-weight:800;letter-spacing:-1px}.topaudit-bar{display:flex;width:100%;height:9px;overflow:hidden;border-radius:8px;background:#343b47;margin:6px 0}.topaudit-bar span{display:block;height:100%}.topaudit-overview{padding:12px 0}.topaudit-overview small,.topaudit-values small,.topaudit-name small{display:block;color:var(--muted);font-size:11px}.topaudit-overview b{font-size:29px;font-weight:800}.topaudit-counts{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;margin:12px 0}.topaudit-row{background:#20252e;border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0}.topaudit-rowhead{display:flex;align-items:center;gap:8px}.topaudit-rank{color:#fb923c;font-size:17px}.topaudit-name{flex:1;min-width:0;overflow-wrap:anywhere}.topaudit-badge{white-space:nowrap;flex-shrink:0;border-radius:20px;padding:5px 8px;font-size:11px;font-weight:700;background:#343b47;color:#cbd5e1}.topaudit-badge.good{background:#123c29;color:#86efac}.topaudit-badge.bad{background:#461f2b;color:#fda4af}.topaudit-badge.waiting{color:#fde68a}.topaudit-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.topaudit-values b{font-size:18px;display:block;margin-top:4px}.topaudit-days{display:grid;gap:6px;margin-top:10px}.topaudit-day{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;align-items:center;text-align:left;gap:4px 8px;padding:10px;white-space:normal}.topaudit-day small{grid-column:1/-1;color:var(--muted)}.topaudit-day.selected{border-color:#fb923c}.topaudit-day b{font-variant-numeric:tabular-nums}
+@media(max-width:380px){.topaudit-tabs button{font-size:12px}.topaudit-rowhead{gap:5px}.topaudit-rowhead .avatar{width:32px;height:32px}.topaudit-badge{padding:4px 5px;font-size:10px}}
+
+.topaudit-categories{margin-top:10px}.topaudit-categories .topaudit-number{font-size:24px}
+
+</style>
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-title" content="NBA Lab">
 </head>
@@ -97,7 +102,7 @@ body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-heig
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">5.0.1</span></h1></div>
+<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">5.0.2</span></h1></div>
 <p>Estadísticas NBA · Predicciones · Auditoría</p>
 </header>
 
@@ -954,6 +959,93 @@ function topView(){
  const fresh=rows.length>0&&rows.every(reportCurrent); const stale=!frozen&&(!fresh||entry!==latest);
  return `<section class="panel"><div class="brand">TOP SMART STATS · 4.6.1</div><h2>TOP 10 de la jornada</h2><input type="date" value="${esc(day)}" onchange="topDay=this.value;topCapture='';show('top')"><select onchange="topField=this.value;show('top')">${['all','points','rebounds','assists','pra'].map(f=>`<option value="${f}" ${f===topField?'selected':''}>${f==='all'?'General':esc(marketLabels[f])}</option>`).join('')}</select><select onchange="topCapture=this.value;show('top')"><option value="">Última captura</option>${archives.slice().reverse().map(a=>`<option value="${esc(a.captured)}" ${topCapture===a.captured?'selected':''}>${esc(stamp(a.captured))}</option>`).join('')}</select><p>Una selección por jugador. Ranking experimental, no probabilidad futura. ${frozen?'Captura histórica congelada antes del primer partido.':'Provisional hasta el primer partido.'}</p><small>${entry?`Cobertura ${entry.coverage}/${entry.total} partidos · ${esc(stamp(entry.captured))}`:'Sin captura disponible'}</small></section>${rows.length&&stale?staleNotice():''}${!smart46?moduleNotice('smart_stats_v46.json','TOP'):rows.map((r,i)=>`<section class="panel trend"><div class="trendtop"><strong style="color:#fb923c">#${i+1}</strong><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(r.game.split('|').slice(1).join(' – '))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · Descanso del modelo ${num(r.rest)} h · ${esc(stale?'Estado médico no confirmado':pfStatus({status:r.availability}))}</p>${r.load?`<p>Carga últimos 7 días: ${num(r.load.minutes7)} min · ${r.load.games7} partidos. Media últimos 3: ${num(r.load.minutes3)} min.</p>`:''}${probabilityCard49(r,entry,stale)}${stale?'':contextPlayer48(r)}${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</section>`).join('')||'<section class="panel">Sin candidatos registrados.</section>'}`;
 }
+// Independent daily TOP audit: only the official frozen daily ranking.
+let topMode='ranking', topAuditDay='', topAuditField='unique';
+function topTabView(){
+ return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP · Pronósticos</button><button class="${topMode==='audit'?'active':''}" onclick="topMode='audit';show('top')">Auditoría TOP por jornada</button></section>`+(topMode==='audit'?topDailyAudit():topView());
+}
+function topAuditDate(day){
+ const dt=new Date(day+'T12:00:00Z');
+ return Number.isFinite(dt.getTime())?dt.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):day;
+}
+function topAuditStart(day,e){
+ const first=Date.parse(e?.first_tip);
+ if(Number.isFinite(first))return first;
+ const times=(d.games||[]).filter(g=>g[0]===day).map(g=>Date.parse(g[6])).filter(Number.isFinite);
+ return times.length?Math.min(...times):null;
+}
+function topAuditPhase(day,e){
+ const first=topAuditStart(day,e);
+ const games=(d.games||[]).filter(g=>g[0]===day);
+ if(first!==null&&Date.now()<first)return 'upcoming';
+ if(games.length&&games.every(g=>g[3]!=null&&g[4]!=null))return 'finished';
+ const rows=Object.values(e?.groups||{}).flat();
+ if(!games.length&&rows.length&&rows.every(r=>typeof r.hit==='boolean'||['DNP','missing'].includes(r.status)))return 'finished';
+ if(first!==null||rows.some(r=>typeof r.hit==='boolean'||['DNP','missing'].includes(r.status)))return 'started';
+ return 'unknown';
+}
+function topAuditUnique(groups){
+ const unique=new Map();
+ for(const field of ['all','points','rebounds','assists','pra']){
+  for(const [i,r] of (groups[field]||[]).entries()){
+   const key=JSON.stringify([r.game,String(r.id),r.metric,r.target]);
+   if(!unique.has(key))unique.set(key,{...r,positions:[]});
+   unique.get(key).positions.push([field,i+1]);
+  }
+ }
+ return [...unique.values()];
+}
+function topAuditCounts(rows){
+ const hits=rows.filter(r=>r.hit===true).length;
+ const misses=rows.filter(r=>r.hit===false).length;
+ const dnp=rows.filter(r=>typeof r.hit!=='boolean'&&r.status==='DNP').length;
+ const missing=rows.filter(r=>typeof r.hit!=='boolean'&&r.status==='missing').length;
+ return {hits,misses,dnp,missing,pending:rows.length-hits-misses-dnp-missing,total:rows.length,evaluated:hits+misses};
+}
+function topAuditPct(c){return c.evaluated?(100*c.hits/c.evaluated).toLocaleString('es-ES',{maximumFractionDigits:1})+'%':'—';}
+function topAuditBar(c){
+ const parts=[['hits','Aciertos','#4ade80'],['misses','Fallos','#fb7185'],['dnp','No jugó','#fbbf24'],['missing','Sin datos','#64748b'],['pending','Pendientes','#475569']];
+ return `<div class="topaudit-bar" role="img" aria-label="${c.hits} aciertos, ${c.misses} fallos, ${c.dnp} no jugaron, ${c.missing} sin datos, ${c.pending} pendientes">${parts.map(([k,l,col])=>c[k]?`<span style="width:${100*c[k]/Math.max(c.total,1)}%;background:${col}" title="${l}: ${c[k]}"></span>`:'').join('')}</div>`;
+}
+function topAuditTile(label,rows){
+ const c=topAuditCounts(rows);
+ return `<div class="topaudit-tile"><small>${esc(label)}</small><div class="topaudit-number">${topAuditPct(c)}</div>${topAuditBar(c)}<div><b class="green">${c.hits} ✓</b> · <b class="red">${c.misses} ✕</b></div><small>${c.evaluated}/${c.total} evaluados</small></div>`;
+}
+function topAuditResult(r){
+ if(r.hit===true)return ['Acierto','good','✓'];
+ if(r.hit===false)return ['Fallo','bad','✕'];
+ if(r.status==='DNP')return ['No jugó','neutral','—'];
+ if(r.status==='missing')return ['Sin datos','neutral','?'];
+ return ['Pendiente','waiting','…'];
+}
+function topDailyAudit(){
+ const rankings=smart46?.rankings||{};
+ if(!smart46)return moduleNotice('smart_stats_v46.json','auditoría TOP');
+ const days=Object.keys(rankings).filter(day=>topAuditUnique(rankings[day]?.groups||{}).length).sort().reverse();
+ if(!days.length)return '<section class="panel"><h2>Auditoría TOP por jornada</h2><p>Todavía no hay capturas registradas.</p></section>';
+ if(!days.includes(topAuditDay)){
+  topAuditDay=days.find(day=>topAuditPhase(day,rankings[day])==='finished'&&rankings[day]?.groups?.all?.length)||days.find(day=>topAuditPhase(day,rankings[day])==='started')||days.find(day=>topAuditPhase(day,rankings[day])==='finished')||days[0];
+ }
+ const entry=rankings[topAuditDay], phase=topAuditPhase(topAuditDay,entry), groups=entry.groups||{}, general=groups.all||[];
+ const official=phase==='finished'||phase==='started';
+ // Future rankings and unknown start times must not be treated as audited results.
+ const auditRows=rows=>official?rows:rows.map(r=>({...r,hit:null,actual:null,status:null}));
+ const allRows=topAuditUnique(groups);
+ const rows=auditRows(topAuditField==='unique'?allRows:groups[topAuditField]||[]), c=topAuditCounts(rows);
+ const phaseText={upcoming:'Aún no iniciada',finished:'Jornada finalizada',started:'Jornada iniciada · evaluación en curso',unknown:'Inicio no confirmado'}[phase];
+ const fields=[['unique','Todas las TOP'],['all','General'],['points','Puntos'],['rebounds','Rebotes'],['assists','Asistencias'],['pra','PRA']];
+ const recent=days.filter(day=>['started','finished'].includes(topAuditPhase(day,rankings[day])));
+ return `<section class="panel"><div class="brand">PERFORMANCE LAB · TOP</div><h2>Auditoría TOP por jornada</h2><div class="topaudit-controls"><label>Jornada<select aria-label="Jornada auditada" onchange="topAuditDay=this.value;show('top')">${days.map(day=>`<option value="${esc(day)}" ${day===topAuditDay?'selected':''}>${esc(topAuditDate(day))}</option>`).join('')}</select></label><label>Categoría<select aria-label="Categoría auditada" onchange="topAuditField=this.value;show('top')">${fields.map(([f,l])=>`<option value="${f}" ${f===topAuditField?'selected':''}>${l}</option>`).join('')}</select></label></div><p><b class="${phase==='finished'?'green':''}">${phaseText}</b></p><small>Captura: ${esc(stamp(entry.captured))} · Cobertura ${esc(entry.coverage??'—')}/${esc(entry.total??'—')} partidos.</small><p class="muted">${official?'Se evalúa únicamente el TOP oficial guardado antes del primer encuentro, sin mezclar versiones. Todas las listas se auditan y las selecciones repetidas se cuentan una sola vez.':'Las selecciones todavía no están cerradas; no se contabilizan aciertos ni fallos.'}</p><div class="topaudit-grid">${topAuditTile('Todas las TOP · sin duplicados',auditRows(allRows))}${topAuditTile('TOP 10 general',auditRows(general))}</div><div class="topaudit-grid topaudit-categories">${fields.slice(2).map(([f,l])=>topAuditTile(l,auditRows(groups[f]||[]))).join('')}</div></section>
+ <section class="panel"><h3>Resultado de la jornada · ${esc(fields.find(([f])=>f===topAuditField)?.[1]||'General')}</h3><div class="topaudit-overview"><div><small>Porcentaje de acierto</small><b>${topAuditPct(c)}</b></div><div><small>Evaluados</small><b>${c.evaluated}/${c.total}</b></div></div>${topAuditBar(c)}<div class="topaudit-counts"><span class="green">✓ ${c.hits} aciertos</span><span class="red">✕ ${c.misses} fallos</span><span>${c.dnp} no jugaron</span><span>${c.missing} sin datos</span><span>${c.pending} pendientes</span></div><small>El porcentaje solo usa aciertos y fallos evaluados. No jugar, datos ausentes y pendientes se muestran por separado.</small></section>
+ <section class="panel"><h3>Detalle del TOP · ${esc(topAuditDate(topAuditDay))}</h3>${rows.map((r,i)=>{
+  const [status,cls,symbol]=topAuditResult(r);
+  const has=typeof r.hit==='boolean'&&typeof r.actual==='number'&&Number.isFinite(r.actual);
+  const diff=has&&typeof r.target==='number'?r.actual-r.target:null;
+  return `<article class="topaudit-row"><div class="topaudit-rowhead"><b class="topaudit-rank">${topAuditField==='unique'?'•':'#'+(i+1)}</b><img class="avatar" loading="lazy" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div class="topaudit-name"><b>${esc(r.name)}</b><small>${esc(String(r.game||'').split('|').slice(1).join(' – '))}</small>${r.positions?'<small>'+r.positions.map(([f,n])=>esc(fields.find(([k])=>k===f)?.[1]||f)+' #'+n).join(' · ')+'</small>':''}</div><span class="topaudit-badge ${cls}">${symbol} ${status}</span></div><div class="topaudit-values"><div><small>Objetivo · ${esc(marketLabels[r.metric]||r.metric)}</small><b>${num(r.target)}+</b></div><div><small>Resultado real</small><b class="${cls==='good'?'green':cls==='bad'?'red':''}">${has?num(r.actual):'—'}</b></div><div><small>Diferencia</small><b>${diff===null?'—':signed(diff)}</b></div></div></article>`;
+ }).join('')||'<p>Sin candidatos registrados en esta categoría y jornada.</p>'}</section>
+ <section class="panel"><h3>Historial por jornada</h3><small>Todas las TOP, sin duplicados · pulsa una fecha para revisar sus resultados.</small><div class="topaudit-days">${recent.map(day=>{const rr=topAuditUnique(rankings[day].groups||{}), dc=topAuditCounts(rr);return `<button class="topaudit-day ${day===topAuditDay?'selected':''}" data-day="${esc(day)}" onclick="topAuditDay=this.dataset.day;topAuditField='unique';show('top')"><span>${esc(topAuditDate(day))}</span>${topAuditBar(dc)}<b>${topAuditPct(dc)}</b><small>${dc.hits}/${dc.evaluated} aciertos</small></button>`;}).join('')||'<p>Sin jornadas iniciadas todavía.</p>'}</div></section>`;
+}
+
 function topAudit(){const entries=Object.entries(smart46?.rankings||{}).filter(([day,e])=>Date.now()>=Date.parse(e.first_tip||e.captured)&&Date.now()>=Math.min(...(d.games||[]).filter(g=>g[0]===day).map(g=>Date.parse(g[6]))));const status=r=>typeof r.hit==='boolean'?(r.hit?'Cumplida':'Fallida'):r.status==='DNP'?'No jugó':r.status==='missing'?'Sin datos':'Pendiente';return `<section class="panel"><h2>Auditoría TOP 4.6.1</h2><p>Última captura anterior al primer partido. Las capturas anteriores se consultan en TOP.</p>${[5,10].map(n=>a42ring('TOP '+n,entries.flatMap(([day,e])=>(e.groups.all||[]).slice(0,n)).filter(r=>typeof r.hit==='boolean'))).join('')}${['points','rebounds','assists','pra'].map(f=>a42ring(marketLabels[f],entries.flatMap(([day,e])=>e.groups[f]||[]).filter(r=>typeof r.hit==='boolean'))).join('')}${entries.sort((a,b)=>b[0].localeCompare(a[0])).map(([day,e])=>{const rows=e.groups.all||[], a=rows.filter(r=>typeof r.hit==='boolean');return `<details class="panel"><summary>${esc(day)} · ${a.filter(r=>r.hit).length}/${a.length} aciertos · ${rows.length-a.length} sin evaluar</summary><p>Captura: ${esc(stamp(e.captured))} · Cobertura ${e.coverage}/${e.total}</p>${rows.map((r,i)=>`<p>#${i+1} ${esc(r.name)} · ${r.target}+ ${esc(marketLabels[r.metric])} · ${esc(status(r))}${typeof r.hit==='boolean'?' · Real: '+num(r.actual):''}</p>`).join('')}</details>`}).join('')}</section>`;}
 function smartAudit(){const games=Object.values(smart44?.games||{}), rows=games.flatMap(g=>g.rows||[]), ev=rows.filter(r=>typeof r.hit==='boolean');return `<section class="panel"><div class="brand">SMART STATS · 4.6</div><h2>Auditoría independiente</h2>${a42ring('Smart Stats',ev)}<p>${rows.length-ev.length} sin evaluar · ${games.length} partidos registrados</p>${Object.keys(marketLabels).map(f=>{const a=ev.filter(r=>r.metric===f);return `<p>${esc(marketLabels[f])}: ${a.filter(r=>r.hit).length}/${a.length} · Error medio ${num(a42mean(a.map(r=>Math.abs(r.actual-r.projection))))}</p>`}).join('')}${[...new Set(games.map(g=>g.date))].sort().reverse().map(day=>{const a=games.filter(g=>g.date===day).flatMap(g=>g.rows).filter(r=>typeof r.hit==='boolean');return `<p>${esc(day)} · ${a.length?a.filter(r=>r.hit).length+'/'+a.length:'Pendiente'}</p>`}).join('')}<small>Histórico anterior separado. No son probabilidades calibradas.</small></section>`;}
 function smartEmpty(g,a){
@@ -1027,7 +1119,7 @@ ${games.map(g=>gameCard(g,t==='pred')).join('')||
 </div>`;
 }
 
-if(t==='top')main.innerHTML=topView();
+if(t==='top')main.innerHTML=topTabView();
 if(t==='highlights'){document.getElementById('summary').innerHTML='';main.innerHTML=highlights();}
 if(t==='market'){main.innerHTML=marketView();marketResults();}
 
@@ -1209,3 +1301,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
 </script>
 </body>
 </html>
+
