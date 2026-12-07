@@ -1174,7 +1174,7 @@ function combo60View(){
  const combos=entry&&(started||current)?comboRows60(entry.rows):[];
  const head=`<section class="panel m60-intro"><div class="brand">LABORATORIO · SIMULACIÓN</div><div class="toolbar"><h2>Combinadas</h2><input aria-label="Jornada" type="date" value="${esc(day)}" onchange="marketDay60=this.value;show('top')"></div><p>Combinaciones estadísticas de 2 y 3 selecciones del TOP, de encuentros distintos. Se toman las primeras del ranking sin alterar las líneas.</p><small>${started?'Histórico · captura anterior al inicio':current?'Cuotas individuales de una captura reciente · provisional':'Esperando datos verificados'}${entry?' · '+esc(stamp(entry.captured)):''}</small></section>`;
  if(!combos.length)return head+`<section class="panel"><b>No hay combinación disponible.</b><p>${!market60?'Todavía no se ha cargado el mercado.':!started&&!current?'Faltan datos recientes o comprobación médica.':'Se necesitan al menos dos selecciones de partidos diferentes.'} No se inventan datos para completar una combinación.</p></section>`;
- return head+combos.map(rows=>{
+ return head+jointHistoryCard63(day,2,'players')+jointHistoryCard63(day,3,'players')+combos.map(rows=>{
   const result=comboResult60(rows), total=rows.reduce((a,r)=>a*r.odds,1);
   return `<article class="panel combo60"><div class="toolbar"><h3>${rows.length} selecciones</h3>${started?`<b class="${result.color}">${result.label}</b>`:''}</div>
   ${rows.map(r=>{const g=r.game.split('|');return `<div class="combo60-row"><img class="avatar" alt="" loading="lazy" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div class="combo60-copy"><b>${esc(r.name)}</b><strong>${r.target}+ ${esc(marketLabels[r.metric]||r.metric)}</strong><div class="m60-match">${logo(g[1])}<span>${esc(g[1])} – ${esc(g[2])}</span>${logo(g[2])}</div><small>Histórico ${r.hits}/${r.sample}${started&&typeof r.hit==='boolean'?' · Real: '+num(r.actual):started&&r.status==='DNP'?' · No jugó':started&&r.status==='missing'?' · Sin datos':''}</small></div><div class="m60-price"><small>Individual</small><strong>${r.odds.toFixed(2)}</strong></div></div>`;}).join('')}
@@ -1203,10 +1203,36 @@ function marginRow62(g){
  const final=g[3]!=null&&g[4]!=null, actual=final?g[4]-g[3]:null;
  return `<article class="panel"><h3>${logo(g[1])} ${esc(g[1])} – ${esc(g[2])} ${logo(g[2])}</h3><div class="home-kpis">${metric('Margen local estimado',r?signed(r.home_margin):'—')}${metric('Margen local real',actual===null?'—':signed(actual))}</div><small>Positivo = ventaja local; negativo = visitante. No es un hándicap recomendado.</small>${teamMarket62(g)}</article>`;
 }
+function historicalJoint63(day, size, kind){
+ const limit=String(day||'');
+ let samples=[];
+ if(kind==='players'){
+  for(const [dateKey,entry] of Object.entries(market60?.days||{})){
+   if(dateKey>=limit || !(Date.parse(entry.first_tip)<Date.now()))continue;
+   for(const rows of comboRows60(entry.rows||[])){
+    if(rows.length===size && rows.every(r=>typeof r.hit==='boolean'&&r.status!=='DNP'&&r.status!=='missing'))samples.push(rows.every(r=>r.hit));
+   }
+  }
+ }else{
+  const groups=new Map();
+  for(const g of d.games||[]){if(g[0]>=limit)continue; if(!groups.has(g[0]))groups.set(g[0],[]);groups.get(g[0]).push(g);}
+  for(const games of groups.values()){
+   if(games.length!==size)continue;
+   const hits=games.map(g=>{const a=original()[key(g)],b=experimental()[key(g)],r=valid(b,g)&&Number.isFinite(b.home_margin)?b:valid(a,g)&&Number.isFinite(a.home_margin)?a:null;return g[3]!=null&&g[4]!=null&&r&&[g[1],g[2]].includes(r.winner)?r.winner===(g[4]>g[3]?g[2]:g[1]):null;});
+   if(hits.every(x=>typeof x==='boolean'))samples.push(hits.every(Boolean));
+  }
+ }
+ const n=samples.length,hits=samples.filter(Boolean).length;
+ return {n,hits};
+}
+function jointHistoryCard63(day,size,kind){
+ const {n,hits}=historicalJoint63(day,size,kind);
+ return `<div class="panel"><h3>Frecuencia histórica conjunta · ${size} ${kind==='players'?'registros':'partidos'}</h3><div class="home-kpis">${metric('Acierto conjunto observado',n>=10?(100*hits/n).toFixed(1)+'%':'—')}${metric('Jornadas completas',hits+'/'+n)}</div><small>${n<10?'Muestra insuficiente: mínimo descriptivo de 10 jornadas, no garantía de precisión.':'Frecuencia retrospectiva, no probabilidad futura.'} Solo jornadas anteriores y totalmente evaluables. No se presupone independencia.</small><p>Probabilidad conjunta futura: no validada.</p></div>`;
+}
 function joint62(games){
  const rows=games.map(g=>{const a=original()[key(g)],b=experimental()[key(g)],r=valid(b,g)&&Number.isFinite(b.home_margin)?b:valid(a,g)&&Number.isFinite(a.home_margin)?a:null;const final=g[3]!=null&&g[4]!=null;return {g,r,final,hit:final&&r?r.winner===(g[4]>g[3]?g[2]:g[1]):null};});
  const evaluated=rows.filter(r=>r.hit!==null),hits=evaluated.filter(r=>r.hit).length;
- return `<section class="panel"><h2>Resultados conjuntos de la jornada</h2><p>Comprobación de todos los encuentros como conjunto, sin seleccionar apuestas ni calcular una probabilidad conjunta no validada.</p><div class="home-kpis">${metric('Evaluados',evaluated.length+'/'+rows.length)}${metric('Aciertos',hits)}</div><p>${rows.length&&evaluated.length===rows.length?(hits===rows.length?'Todos los resultados previstos coincidieron.':'No coincidieron todos los resultados previstos.'):'Evaluación conjunta pendiente o incompleta.'}</p>${rows.map(r=>`<div class="home-game">${logo(r.g[1])}<span>${esc(r.g[1])} – ${esc(r.g[2])}</span><b>${r.hit===null?'Pendiente':r.hit?'Acierto':'Fallo'}</b></div>`).join('')}</section>`;
+ return (games.length>1?jointHistoryCard63(date,games.length,'teams'):'')+`<section class="panel"><h2>Resultados conjuntos de la jornada</h2><p>Comprobación de todos los encuentros como conjunto, sin seleccionar apuestas ni calcular una probabilidad conjunta no validada.</p><div class="home-kpis">${metric('Evaluados',evaluated.length+'/'+rows.length)}${metric('Aciertos',hits)}</div><p>${rows.length&&evaluated.length===rows.length?(hits===rows.length?'Todos los resultados previstos coincidieron.':'No coincidieron todos los resultados previstos.'):'Evaluación conjunta pendiente o incompleta.'}</p>${rows.map(r=>`<div class="home-game">${logo(r.g[1])}<span>${esc(r.g[1])} – ${esc(r.g[2])}</span><b>${r.hit===null?'Pendiente':r.hit?'Acierto':'Fallo'}</b></div>`).join('')}</section>`;
 }
 function jornadaContent62(games){
  if(jornada62==='market')return '<section class="panel"><h2>Mercado por partido</h2><p>Capturas descriptivas, no precios en directo ni recomendaciones. Si la fuente no aporta un mercado compatible, no se muestra una cifra.</p></section>'+games.map(g=>`<article class="panel"><h3>${esc(g[1])} – ${esc(g[2])}</h3>${teamMarket62(g)}</article>`).join('');
