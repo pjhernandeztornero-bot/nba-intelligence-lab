@@ -107,6 +107,42 @@ def build_day(day, gs, data, smart, probs, board, now):
     result={"captured":iso(now),"provider_generated":iso(capture),"first_tip":iso(first),
             "model_capture":entry["captured"],"coverage":len(indices),"total":len(gs),"rows":selected}
     return result,{"reason":"ok" if selected else "no_exact_lines","matched":len(selected),"coverage":len(indices),"total":len(gs)}
+
+# Separate descriptive team-market snapshots. Keep raw provider labels; do not infer
+# a handicap side or market type from an unrecognised provider label.
+TEAM_GROUPS = {"money line", "moneyline", "match winner", "game winner",
+               "winner", "to win", "spread", "point spread", "handicap",
+               "asian handicap", "match handicap", "game handicap"}
+def capture_team_markets(state, games, board, now):
+    archive=state.setdefault("team_market", {})
+    generated=dt(board.get("generated_at"))
+    for g in games:
+        tip=dt(g[6])
+        if not tip or now>=tip: continue
+        fixture=fixture_for(g,board["matches"])
+        if not fixture: continue
+        quotes=[]
+        for q in fixture.get("quotes",[]):
+            group=str(q.get("group_name",""))
+            price=q.get("odds_dec")
+            changed=dt(q.get("ts"))
+            if norm(group) not in TEAM_GROUPS or not number(price) or price<=1: continue
+            if str(q.get("fixture_id"))!=str(fixture.get("id")) or q.get("suspended") or q.get("active") is False: continue
+            if not changed or changed>=tip or changed>generated+timedelta(seconds=30): continue
+            quotes.append({"group":group,"side":str(q.get("side",""))[:100],
+                "line":str(q.get("line",""))[:100],"label":str(q.get("label",""))[:100],
+                "odds":price,"quote_ts":iso(changed)})
+        entry=archive.setdefault(key(g),{"first_tip":iso(tip),"snapshots":[]})
+        if quotes:
+            snaps=entry["snapshots"]
+            snapshot={"captured":iso(now),"provider_generated":iso(generated),"quotes":quotes}
+            if not snaps or snaps[-1]["quotes"]!=quotes:
+                snaps.append(snapshot)
+            entry["status"]="ok"
+        else:
+            entry["status"]="no_recognised_team_markets"
+        entry["checked"]=iso(now)
+
 def collect():
     api=os.environ.get("MOVIODDS_API_KEY")
     if not api: raise ValueError("missing_secret")
@@ -134,6 +170,7 @@ def run(now=None, fetch=collect):
             # Timestamp at processing completion, not before HTTP request.
             now=max(now,generated)
             state["status"]="ok"
+            capture_team_markets(state, [g for gs in upcoming.values() for g in gs], board, now)
             for day,gs in upcoming.items():
                 if now>=min(dt(g[6]) for g in gs): continue
                 result,attempt=build_day(day,gs,data,smart,probs,board,now)
