@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 6.0</title>
+<title>NBA Intelligence Lab 6.1</title>
 
 <style>
 :root{
@@ -111,6 +111,15 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{font-size:1
 .m60-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.m60-menu button{white-space:normal}
 .topaudit-tabs button{white-space:normal;min-width:0;font-size:12px}
 @media(max-width:350px){.m60-player .avatar{width:39px}.m60-grid strong{font-size:16px}.m60-price{padding:6px}}
+
+/* 6.1 informational notice and combinations */
+.verify61{display:flex;gap:9px;align-items:flex-start;border:1px solid #79572d;background:#29231e;padding:10px 12px;border-radius:12px;margin:7px 0 11px;font-size:12px;line-height:1.5;color:var(--text)}
+.verify61 strong{color:var(--yellow);display:block;margin-bottom:3px}.verify61 p{margin:0;font-size:12px}.verify61-icon{font-size:20px;color:var(--yellow);line-height:1.2}
+.combo60 h3{margin:3px 0 9px;font-size:20px}.combo60-row{display:flex;align-items:center;gap:9px;border-top:1px solid var(--border);padding:11px 0}
+.combo60-row .avatar{width:47px;height:44px;flex-shrink:0}.combo60-copy{flex:1;min-width:0}.combo60-copy>b,.combo60-copy>strong{display:block}.combo60-copy>strong{font-size:17px;color:var(--text)}.combo60-copy .m60-match{margin:3px 0}
+.combo60-total{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid #79572d;background:#29231e;border-radius:12px;margin-top:5px}
+.combo60-total small{display:block}.combo60-total>strong{color:var(--blue);font-size:25px}.combo60-note{font-size:12px;margin-bottom:0}
+@media(max-width:350px){.combo60-row{gap:5px}.combo60-row .avatar{width:31px}.combo60-copy>strong{font-size:15px}}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-title" content="NBA Lab">
@@ -121,11 +130,12 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{font-size:1
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">6.0</span></h1></div>
+<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">6.1</span></h1></div>
 <p>TOP · Jornada · Auditoría</p>
 </header>
 
 <nav id="nav"></nav>
+<aside class="verify61" aria-label="Aviso importante"><span class="verify61-icon" aria-hidden="true">⚠</span><div><strong>Verifica siempre los datos.</strong><p>Las estadísticas, bajas, predicciones y cuotas pueden contener errores o estar desactualizadas. Contrasta con fuentes oficiales. Proyecto informativo: no garantiza resultados ni asume responsabilidad por decisiones o pérdidas derivadas de su uso.</p></div></aside>
 <div id="status" class="status">Cargando datos...</div>
 <div id="summary" class="grid"></div>
 <main id="main"></main>
@@ -981,7 +991,7 @@ function topView(){
 // Independent daily TOP audit: only the official frozen daily ranking.
 let topMode='market60', topAuditDay='', topAuditField='unique';
 function topTabView(){
- return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='audit'?'active':''}" onclick="topMode='audit';show('top')">Auditoría TOP</button></section>`+(topMode==='market60'?market60View():topMode==='audit'?topDailyAudit():topView());
+ return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='audit'?'active':''}" onclick="topMode='audit';show('top')">Auditoría TOP</button><button class="${topMode==='combo60'?'active':''}" onclick="topMode='combo60';show('top')">Combinadas</button></section>`+(topMode==='market60'?market60View():topMode==='combo60'?combo60View():topMode==='audit'?topDailyAudit():topView());
 }
 function topAuditDate(day){
  const dt=new Date(day+'T12:00:00Z');
@@ -1106,6 +1116,39 @@ function market60View(){
  }).join(''):'';
  return head+stats+notice+cards;
 }
+// Deterministic statistical combinations, derived from the archived TOP market.
+function comboRows60(rows){
+ const unique=[], games=new Set(), players=new Set();
+ for(const r of [...(rows||[])].sort((a,b)=>a.rank-b.rank)){
+  if(!r.game||!r.id||games.has(r.game)||players.has(String(r.id))||!Number.isFinite(r.odds)||r.odds<=1)continue;
+  unique.push(r);games.add(r.game);players.add(String(r.id));
+ }
+ return [2,3].filter(n=>unique.length>=n).map(n=>unique.slice(0,n));
+}
+function comboResult60(rows){
+ if(rows.some(r=>r.status==='DNP'||r.status==='missing'))return {label:'No evaluable',color:''};
+ if(!rows.every(r=>typeof r.hit==='boolean'))return {label:'Pendiente',color:''};
+ return rows.every(r=>r.hit)?{label:'Cumplida',color:'green'}:{label:'Fallida',color:'red'};
+}
+function combo60View(){
+ const day=marketDay60||date;
+ const entry=market60?.days?.[day],attempt=market60?.attempts?.[day];
+ const times=(d.games||[]).filter(g=>g[0]===day).map(g=>Date.parse(g[6])).filter(Number.isFinite);
+ const first=Date.parse(entry?.first_tip)||(times.length?Math.min(...times):NaN);
+ const started=Number.isFinite(first)&&Date.now()>=first, age=Date.now()-Date.parse(entry?.provider_generated);
+ const current=!!entry&&attempt?.captured===entry.captured&&attempt.reason==='ok'&&age>=0&&age<=3600000&&entry.rows.every(reportCurrent);
+ const combos=entry&&(started||current)?comboRows60(entry.rows):[];
+ const head=`<section class="panel m60-intro"><div class="brand">LABORATORIO · SIMULACIÓN</div><div class="toolbar"><h2>Combinadas</h2><input aria-label="Jornada" type="date" value="${esc(day)}" onchange="marketDay60=this.value;show('top')"></div><p>Combinaciones estadísticas de 2 y 3 selecciones del TOP, de encuentros distintos. Se toman las primeras del ranking sin alterar las líneas.</p><small>${started?'Histórico · captura anterior al inicio':current?'Cuotas individuales de una captura reciente · provisional':'Esperando datos verificados'}${entry?' · '+esc(stamp(entry.captured)):''}</small></section>`;
+ if(!combos.length)return head+`<section class="panel"><b>No hay combinación disponible.</b><p>${!market60?'Todavía no se ha cargado el mercado.':!started&&!current?'Faltan datos recientes o comprobación médica.':'Se necesitan al menos dos selecciones de partidos diferentes.'} No se inventan datos para completar una combinación.</p></section>`;
+ return head+combos.map(rows=>{
+  const result=comboResult60(rows), total=rows.reduce((a,r)=>a*r.odds,1);
+  return `<article class="panel combo60"><div class="toolbar"><h3>${rows.length} selecciones</h3>${started?`<b class="${result.color}">${result.label}</b>`:''}</div>
+  ${rows.map(r=>{const g=r.game.split('|');return `<div class="combo60-row"><img class="avatar" alt="" loading="lazy" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div class="combo60-copy"><b>${esc(r.name)}</b><strong>${r.target}+ ${esc(marketLabels[r.metric]||r.metric)}</strong><div class="m60-match">${logo(g[1])}<span>${esc(g[1])} – ${esc(g[2])}</span>${logo(g[2])}</div><small>Histórico ${r.hits}/${r.sample}${started&&typeof r.hit==='boolean'?' · Real: '+num(r.actual):started&&r.status==='DNP'?' · No jugó':started&&r.status==='missing'?' · Sin datos':''}</small></div><div class="m60-price"><small>Individual</small><strong>${r.odds.toFixed(2)}</strong></div></div>`;}).join('')}
+  <div class="combo60-total"><div><b>Cuota teórica</b><small>Producto de las cuotas individuales</small></div><strong>${Number.isFinite(total)?total.toFixed(2):'—'}</strong></div>
+  <p class="combo60-note">No es una cuota conjunta confirmada por la casa. No hay probabilidad conjunta validada; los resultados pueden estar relacionados incluso entre partidos distintos. No equivale a una liquidación real.</p></article>`;
+ }).join('')+(combos.length<2?'<section class="panel"><small>La combinación de 3 requiere tres encuentros distintos con cuotas coincidentes.</small></section>':'')+'<section class="panel"><small>Simulación informativa sin dinero real. El resultado histórico solo se evalúa cuando todas las estadísticas son válidas; una ausencia se distingue de un fallo.</small></section>';
+}
+
 function lab60(){return `<section class="panel"><h2>Explorar análisis</h2><div class="m60-menu"><button onclick="show('highlights')">Tendencias</button><button onclick="show('games')">Resultados</button><button onclick="show('teams')">Equipos</button><button onclick="show('market')">Mercado anterior</button><button onclick="show('analytics')">Analítica</button><button onclick="show('method')">Metodología</button></div></section>`+teamLab50()+probabilityAudit49()+contextView48()+calibration47();}
 
 let team50=null;
