@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NBA Intelligence Lab 5.0.2</title>
+<title>NBA Intelligence Lab 6.0</title>
 
 <style>
 :root{
@@ -92,6 +92,25 @@ body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-heig
 
 .topaudit-categories{margin-top:10px}.topaudit-categories .topaudit-number{font-size:24px}
 
+
+/* 6.0: compact mobile navigation and market cards */
+header{padding:10px 0 4px}header p{margin:4px 0 9px}header .brand{font-size:10px;letter-spacing:2px}
+.a42brand svg{width:34px;height:34px;flex-shrink:0}.a42brand{gap:8px}
+nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{font-size:12px;padding:11px 2px}
+.m60-intro h2{margin:6px 0}.m60-intro p{margin:9px 0}.m60-tag{font-size:12px;font-weight:700}
+.m60-time{font-size:12px;color:var(--muted)}.m60-card{padding:13px}
+.m60-player{display:flex;align-items:center;gap:7px}.m60-rank{color:var(--blue);font-weight:800}
+.m60-player .avatar{width:52px;height:45px;object-fit:contain}.m60-name{min-width:0;flex:1}
+.m60-name b,.m60-name small{display:block}.m60-price{text-align:right;padding:7px 9px;border-radius:10px;background:#32271f;flex-shrink:0}
+.m60-price small{display:block;font-size:10px}.m60-price strong{color:var(--blue);font-size:24px;line-height:1.2}
+.m60-match{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:10px 0}
+.m60-match .logo{width:23px;height:23px}.m60-pick{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.m60-pick h3{font-size:22px;margin:2px 0 12px}.m60-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:5px 0 12px}
+.m60-grid>div{background:#151920;border:1px solid var(--border);border-radius:10px;padding:8px 5px;min-width:0}
+.m60-grid small{display:block;font-size:10px}.m60-grid strong{display:block;font-size:18px}
+.m60-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.m60-menu button{white-space:normal}
+.topaudit-tabs button{white-space:normal;min-width:0;font-size:12px}
+@media(max-width:350px){.m60-player .avatar{width:39px}.m60-grid strong{font-size:16px}.m60-price{padding:6px}}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-title" content="NBA Lab">
@@ -102,8 +121,8 @@ body{background:radial-gradient(ellipse at top,#182b45 0, #090e19 48%);line-heig
 
 <header>
 <div class="brand">BASKETBALL ANALYTICS</div>
-<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">5.0.2</span></h1></div>
-<p>Estadísticas NBA · Predicciones · Auditoría</p>
+<div class="a42brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f97316"/><path d="M3 24h42M24 3v42M9 9q28 15 0 30M39 9q-28 15 0 30" fill="none" stroke="#111318" stroke-width="2.5"/></svg><h1>NBA Intelligence Lab <span class="blue">6.0</span></h1></div>
+<p>TOP · Jornada · Auditoría</p>
 </header>
 
 <nav id="nav"></nav>
@@ -960,9 +979,9 @@ function topView(){
  return `<section class="panel"><div class="brand">TOP SMART STATS · 4.6.1</div><h2>TOP 10 de la jornada</h2><input type="date" value="${esc(day)}" onchange="topDay=this.value;topCapture='';show('top')"><select onchange="topField=this.value;show('top')">${['all','points','rebounds','assists','pra'].map(f=>`<option value="${f}" ${f===topField?'selected':''}>${f==='all'?'General':esc(marketLabels[f])}</option>`).join('')}</select><select onchange="topCapture=this.value;show('top')"><option value="">Última captura</option>${archives.slice().reverse().map(a=>`<option value="${esc(a.captured)}" ${topCapture===a.captured?'selected':''}>${esc(stamp(a.captured))}</option>`).join('')}</select><p>Una selección por jugador. Ranking experimental, no probabilidad futura. ${frozen?'Captura histórica congelada antes del primer partido.':'Provisional hasta el primer partido.'}</p><small>${entry?`Cobertura ${entry.coverage}/${entry.total} partidos · ${esc(stamp(entry.captured))}`:'Sin captura disponible'}</small></section>${rows.length&&stale?staleNotice():''}${!smart46?moduleNotice('smart_stats_v46.json','TOP'):rows.map((r,i)=>`<section class="panel trend"><div class="trendtop"><strong style="color:#fb923c">#${i+1}</strong><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(r.game.split('|').slice(1).join(' – '))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · Descanso del modelo ${num(r.rest)} h · ${esc(stale?'Estado médico no confirmado':pfStatus({status:r.availability}))}</p>${r.load?`<p>Carga últimos 7 días: ${num(r.load.minutes7)} min · ${r.load.games7} partidos. Media últimos 3: ${num(r.load.minutes3)} min.</p>`:''}${probabilityCard49(r,entry,stale)}${stale?'':contextPlayer48(r)}${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</section>`).join('')||'<section class="panel">Sin candidatos registrados.</section>'}`;
 }
 // Independent daily TOP audit: only the official frozen daily ranking.
-let topMode='ranking', topAuditDay='', topAuditField='unique';
+let topMode='market60', topAuditDay='', topAuditField='unique';
 function topTabView(){
- return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP · Pronósticos</button><button class="${topMode==='audit'?'active':''}" onclick="topMode='audit';show('top')">Auditoría TOP por jornada</button></section>`+(topMode==='audit'?topDailyAudit():topView());
+ return `<section class="panel topaudit-tabs" aria-label="Sección TOP"><button class="${topMode==='market60'?'active':''}" onclick="topMode='market60';show('top')">TOP mercado</button><button class="${topMode==='ranking'?'active':''}" onclick="topMode='ranking';show('top')">TOP original</button><button class="${topMode==='audit'?'active':''}" onclick="topMode='audit';show('top')">Auditoría TOP</button></section>`+(topMode==='market60'?market60View():topMode==='audit'?topDailyAudit():topView());
 }
 function topAuditDate(day){
  const dt=new Date(day+'T12:00:00Z');
@@ -1063,14 +1082,31 @@ function smartEmpty(g,a){
  return '<p>'+esc(reason)+'</p>';
 }
 function highlights(){if(smartLegacy)return `<button onclick="smartLegacy=false;show('highlights')">Volver a Smart Stats</button>`+legacyHighlights();const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());return `<section class="panel"><div class="brand">SMART STATS · 4.6</div><h2>Cantidades objetivas</h2><p>Umbral experimental basado en proyección y medianas recientes. Frecuencia histórica, no probabilidad futura. Las bajas y dudas conocidas se excluyen. Sin confirmación no significa disponible.</p><p>Informe ESPN: ${esc(stamp(d.injuries?.checked))} · <a href="https://official.nba.com/nba-injury-report-2026-27-season/">Parte oficial NBA (consulta manual)</a></p><input type="date" value="${esc(highlightDay||today)}" onchange="highlightDay=this.value;show('highlights')"><button onclick="smartLegacy=true;show('highlights')">Tendencias anteriores</button></section>${(d.games||[]).filter(g=>g[0]===(highlightDay||today)).map(g=>{const a=smart44?.games?.[key(g)];const stale=Boolean(a&&!a.final&&(!a.medical_available||!(a.rows||[]).every(reportCurrent)));return `<section class="panel"><div class="highlighthead">${logo(g[1])}<h3>${esc(g[1])} – ${esc(g[2])}</h3>${logo(g[2])}</div>${Date.parse(g[6])-Date.now()>86400000?'<p style="color:#f59e0b">Análisis provisional · más de 24 horas hasta el partido</p>':''}${stale&&(a.rows||[]).length?staleNotice():''}${!smart44?moduleNotice('smart_stats_v45.json','tendencias'):(a?.rows||[]).map(r=>`<div class="trend"><div class="trendtop"><img class="avatar" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div><b>${esc(r.name)}</b><br><small>${esc(stale?'Estado médico no confirmado':pfStatus({status:r.availability}))} · ESPN ${esc(stamp(r.medical?.checked))}</small></div><strong>${r.hits}/15</strong></div><h3>${r.target}+ ${esc(marketLabels[r.metric])}</h3><div class="streak">${r.history.map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>${stale?'Proyección archivada':'Proyección'} ${num(r.projection)} · Mediana ${num(r.median)} · Minutos ${num(r.minutes)}</p><p>Últimos 5: ${r.h5}/5 · 10: ${r.h10}/10 · ${r.n20} disponibles (máx. 20): ${r.h20}/${r.n20} · Histórico disponible: ${r.season_hits}/${r.season_n}</p><small>Descanso del modelo ${num(r.rest)} h · Defensa ${num(r.defense)} · Ritmo ${num(r.pace)}</small>${typeof r.hit==='boolean'?`<p class="${r.hit?'green':'red'}">Real: ${r.actual} · ${r.hit?'Cumplida':'Fallida'}</p>`:''}</div>`).join('')||smartEmpty(g,a)}</section>`}).join('')}`;}
-const tabs={
-games:'Jornada',
-pred:'Pronósticos',
-highlights:'Tendencias',
-top:'TOP',
-players:'Jugadores',
-audit:'Auditoría'
-};
+const tabs={top:'TOP',pred:'Jornada',players:'Jugadores',audit:'Auditoría',lab:'Más'};
+let market60=null, marketDay60='';
+function market60View(){
+ const day=marketDay60||date;
+ const entry=market60?.days?.[day], attempt=market60?.attempts?.[day];
+ const first=Date.parse(entry?.first_tip)||Math.min(...(d.games||[]).filter(g=>g[0]===day).map(g=>Date.parse(g[6])));
+ const started=Number.isFinite(first)&&Date.now()>=first;
+ const age=Date.now()-Date.parse(entry?.provider_generated);
+ const current=!!entry&&attempt?.captured===entry.captured&&attempt.reason==='ok'&&age>=0&&age<=3600000&&entry.rows.every(reportCurrent);
+ const rows=entry?.rows||[];
+ const results=rows.filter(r=>typeof r.hit==='boolean'), wins=results.filter(r=>r.hit).length;
+ const dnp=rows.filter(r=>r.status==='DNP').length, missing=rows.filter(r=>r.status==='missing').length;
+ const reasons={model_pending:'Esperando una captura estadística y médica actualizada.',no_exact_lines:'No hay líneas de mercado que coincidan exactamente con nuestro TOP.',provider_error:'No se pudo comprobar el proveedor de cuotas.'};
+ const phase=started?'Histórico · última captura anterior al inicio':current?'Captura reciente · provisional':'Sin cuotas vigentes verificadas';
+ const head=`<section class="panel m60-intro"><div class="brand">NBA INTELLIGENCE · MARKET</div><div class="toolbar"><h2>TOP 10 · Mercado</h2><input aria-label="Jornada" type="date" value="${esc(day)}" onchange="marketDay60=this.value;show('top')"></div><div class="m60-tag ${current&&!started?'green':''}">${esc(phase)}</div><p>Estadísticas de nuestro TOP con la línea exacta de mercado. Orden del motor, no por cuota.</p><small>MoviOdds · Bet365.com · No verificado en Bet365 España.</small>${entry?`<p class="m60-time">Captura: ${esc(stamp(entry.captured))} · ${entry.coverage}/${entry.total} partidos encontrados</p>`:''}</section>`;
+ const stats=started&&rows.length?`<section class="panel"><h3>Auditoría de esta jornada · Mercado</h3><div class="m60-grid"><div><small>Acierto</small><strong>${results.length?Math.round(100*wins/results.length)+'%':'—'}</strong></div><div><small>Cumplidas</small><strong class="green">${wins}</strong></div><div><small>Fallidas</small><strong class="red">${results.length-wins}</strong></div></div><div class="progress"><div style="width:${results.length?100*wins/results.length:0}%"></div></div><p>${results.length}/${rows.length} evaluadas · ${dnp} no jugaron · ${missing} sin datos · ${rows.length-results.length-dnp-missing} pendientes.</p></section>`:'';
+ const notice=!market60?moduleNotice('market_top_60.json','mercado'):!started&&!current?`<section class="panel"><b>${esc(reasons[attempt?.reason]||'Esperando cuotas y datos recientes.')}</b><p>El TOP original sigue disponible. No se rellenan posiciones con precios estimados.</p></section>`:!rows.length?`<section class="panel">Sin captura previa para esta jornada. No se reconstruyen cuotas históricas.</section>`:'';
+ const cards=started||current?rows.map(r=>{
+ const g=(r.game||'').split('|'); const evaluated=typeof r.hit==='boolean';
+ const status=evaluated?(r.hit?'Cumplida':'Fallida'):r.status==='DNP'?'No jugó':r.status==='missing'?'Sin datos':'Pendiente';
+ return `<article class="panel m60-card"><div class="m60-player"><span class="m60-rank">#${r.rank}</span><img class="avatar" alt="" loading="lazy" src="https://a.espncdn.com/i/headshots/nba/players/full/${encodeURIComponent(r.id)}.png" onerror="this.hidden=true"><div class="m60-name"><b>${esc(r.name)}</b><small>${esc(r.team)}</small></div><div class="m60-price"><small>${started?'Cuota registrada':'Cuota decimal'}</small><strong>${Number(r.odds).toFixed(2)}</strong></div></div><div class="m60-match">${logo(g[1])}<span>${esc(g[1])} — ${esc(g[2])}</span>${logo(g[2])}</div><div class="m60-pick"><h3>${r.target}+ ${esc(marketLabels[r.metric]||r.metric)}</h3>${started?`<span class="${evaluated?(r.hit?'green':'red'):''}">${esc(status)}${evaluated?' · '+num(r.actual):''}</span>`:''}</div><div class="m60-grid"><div><small>Últimos 15</small><strong class="green">${r.hits}/${r.sample}</strong></div><div><small>Proyección</small><strong>${num(r.projection)}</strong></div><div><small>Prob. experimental</small><strong>${typeof r.probability==='number'?(100*r.probability).toFixed(1)+'%':'—'}</strong></div></div><details><summary>Ver datos y cuota</summary><div class="streak">${(r.history||[]).map(v=>`<span class="${v>=r.target?'yes':'no'}">${v}</span>`).join('')}</div><p>Media ${num(r.mean)} · Últimos 5: ${r.h5}/5 · Último cambio informado de cuota: ${esc(stamp(r.quote_ts))}</p><p>Mercado ${esc(r.group)} · Probabilidad experimental condicionada a jugar, no garantía. La cuota puede cambiar o no estar disponible en España.</p></details></article>`;
+ }).join(''):'';
+ return head+stats+notice+cards;
+}
+function lab60(){return `<section class="panel"><h2>Explorar análisis</h2><div class="m60-menu"><button onclick="show('highlights')">Tendencias</button><button onclick="show('games')">Resultados</button><button onclick="show('teams')">Equipos</button><button onclick="show('market')">Mercado anterior</button><button onclick="show('analytics')">Analítica</button><button onclick="show('method')">Metodología</button></div></section>`+teamLab50()+probabilityAudit49()+contextView48()+calibration47();}
 
 let team50=null;
 function teamLab50(){if(!team50)return '<section class="panel">Motor 5.0: pendiente de datos.</section>';return `<section class="panel"><h2>Laboratorio de equipos 5.0</h2><p>Experimental · modelo elegido en entrenamiento: ${esc(team50.chosen)}. No sustituye el pronóstico actual.</p><div class="tablewrap"><table><tr><th>Modelo</th><th>Aciertos</th><th>Error margen</th></tr>${Object.entries(team50.test||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.hits}/${v.n}</td><td>${num(v.mae)}</td></tr>`).join('')}</table></div><p>Auditoría en directo: ${(team50.audit||[]).filter(r=>r.hit).length}/${(team50.audit||[]).length}</p><details><summary>Pronósticos experimentales registrados</summary>${Object.entries(team50.forecasts||{}).map(([k,r])=>`<p>${esc(k)} · ${esc(r.winner)} · margen local ${num(r.home_margin)} · ${esc(stamp(r.created))}</p>`).join('')}</details></section>`;}
@@ -1082,7 +1118,7 @@ document.getElementById('nav').innerHTML=
 
 Object.entries(tabs).map(([k,v])=>`
 
-<button class="${k===t?'active':''}"
+<button class="${(k===t||(k==='lab'&&['highlights','games','market','analytics','teams','method'].includes(t)))?'active':''}"
 onclick="show('${k}')">
 ${v}
 </button>
@@ -1099,7 +1135,7 @@ main.innerHTML=`
 
 <div class="toolbar">
 
-<h2>${tabs[t]}</h2>
+<h2>${t==='games'?'Resultados':'Jornada'}</h2>
 
 <input type="date" value="${esc(date)}"
 onchange="date=this.value;show(tab)">
@@ -1125,7 +1161,8 @@ if(t==='market'){main.innerHTML=marketView();marketResults();}
 
 if(t==='analytics')main.innerHTML=analytics();
 
-if(t==='audit')main.innerHTML=teamLab50()+probabilityAudit49()+contextView48()+calibration47()+topAudit()+visualAudit()+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
+if(t==='lab')main.innerHTML=lab60();
+if(t==='audit')main.innerHTML=visualAudit()+topAudit()+`<details class="panel"><summary>Laboratorio de modelos</summary>${teamLab50()+probabilityAudit49()+contextView48()+calibration47()}</details>`+`<details class="panel"><summary>Auditoría técnica anterior</summary>${dailyAuditView()+audit()+playerAudit()}</details>`;
 
 if(t==='players'){
 
@@ -1240,13 +1277,14 @@ Actualización: ${esc(stamp(d.updated))}
 const moduleState={};
 let loading=false, initialized=false, baseError='';
 const modules=[
+ ['market_top_60.json',v=>{if(!v.days)throw Error('Formato mercado 6.0');market60=v;},['top']],
  ['smart_stats_v46.json',v=>{if(!v.rankings)throw Error('Formato TOP');smart46=v;},['top','audit']],
  ['smart_stats_v45.json',v=>{if(!v.games)throw Error('Formato tendencias');smart44=v;},['highlights','audit']],
- ['probability_49.json',v=>probability49=v,['top','audit']],
- ['context_48.json',v=>context48=v,['top','audit']],
+ ['probability_49.json',v=>probability49=v,['top','audit','lab']],
+ ['context_48.json',v=>context48=v,['top','audit','lab']],
  ['audit_v41.json',v=>audit41=v,['audit']],
- ['probability_47.json',v=>{if(!Array.isArray(v.scores))throw Error('Formato calibración');probability47=v;},['audit']],
- ['team_engine_50.json',v=>team50=v,['audit']],
+ ['probability_47.json',v=>{if(!Array.isArray(v.scores))throw Error('Formato calibración');probability47=v;},['audit','lab']],
+ ['team_engine_50.json',v=>team50=v,['audit','lab']],
  ['market_audit.json',v=>{if(!v.days)throw Error('Formato auditoría');dailyAudit=v;},['audit']],
  ['market_comparison.json',v=>{if(!Array.isArray(v.comparisons))throw Error('Formato mercado');marketData=v;},['market']],
  ['player_predictions.json',v=>{if(!v.predictions)throw Error('Formato jugadores');individual=v;},['pred','games','players','highlights','audit']]
@@ -1283,7 +1321,7 @@ async function load(){
   if(!initialized){
    date=d.date||new Date().toISOString().slice(0,10);
    date=d.games.filter(g=>Date.parse(g[6])>Date.now()).sort((a,b)=>Date.parse(a[6])-Date.parse(b[6]))[0]?.[0]||date;
-   highlightDay=date;tab='pred';initialized=true;
+   highlightDay=date;tab='top';initialized=true;
   }
   for(const [file] of modules)moduleState[file]='loading';
   statusUpdate();if(changed||!main.innerHTML)renderSafe();
@@ -1301,4 +1339,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
 </script>
 </body>
 </html>
+
 
