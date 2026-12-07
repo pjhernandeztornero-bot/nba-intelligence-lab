@@ -112,7 +112,8 @@ def build_day(day, gs, data, smart, probs, board, now):
 # a handicap side or market type from an unrecognised provider label.
 TEAM_GROUPS = {"money line", "moneyline", "match winner", "game winner",
                "winner", "to win", "spread", "point spread", "handicap",
-               "asian handicap", "match handicap", "game handicap"}
+               "asian handicap", "match handicap", "game handicap",
+               "game lines", "alternative point spread", "alternative point spread 2"}
 def capture_team_markets(state, games, board, now):
     archive=state.setdefault("team_market", {})
     generated=dt(board.get("generated_at"))
