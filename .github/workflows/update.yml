@@ -182,8 +182,23 @@ jobs:
                   raise RuntimeError(f"GitHub file limit: {name} ({size} bytes)")
           PY
           git diff --cached --quiet || git commit -m "Update NBA predictions and daily audit"
-          if ! git push; then
-            git pull --rebase
-            git push
-          fi
+          # A site edit can land while the data job is running.
+          # Retry only non-fast-forward races; never force-push or resolve archive conflicts automatically.
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "NBA data published successfully"
+              exit 0
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "::error::Unable to publish after five attempts; existing history remains intact."
+              exit 1
+            fi
+            sleep $((attempt * 5))
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort
+              echo "::error::Concurrent data changes require a fresh run; refusing to overwrite history."
+              exit 1
+            fi
+          done
 
