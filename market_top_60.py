@@ -79,9 +79,13 @@ def build_day(day, gs, data, smart, probs, board, now):
     if not model or not fresh(model,now,60) or model>=first:
         return None, {"reason":"model_pending","matched":0}
     indices={}
+    diagnostics={"provider_player_quotes":0,"indexed_player_lines":0,"model_candidates":0,"eligible_candidates":0,"team_mismatch":0,"unmatched_exact":0}
     for g in gs:
         m=fixture_for(g,board["matches"])
-        if m: indices[key(g)]=quote_index(m,capture,dt(g[6]))
+        if m:
+            indices[key(g)]=quote_index(m,capture,dt(g[6]))
+            diagnostics["provider_player_quotes"]+=sum(1 for q in m.get("quotes",[]) if str(q.get("group_name","")).removesuffix(" O/U") in GROUPS)
+            diagnostics["indexed_player_lines"]+=len(indices[key(g)])
     groups=entry.get("groups",{}); allrows=[]
     # Preserve the original general order, then category ranks in round-robin order.
     allrows.extend(groups.get("all",[]))
@@ -93,11 +97,15 @@ def build_day(day, gs, data, smart, probs, board, now):
         pid=str(r.get("id","")); game=r.get("game"); ident=(game,pid,r.get("metric"),r.get("target"))
         if not pid or pid in players or ident in seen or game not in gm: continue
         seen.add(ident)
+        diagnostics['model_candidates']+=1
         if not eligible(r,gm[game],data,now): continue
+        diagnostics['eligible_candidates']+=1
         p=probs.get("captures",{}).get(entry["captured"],{}).get("rows",{}).get("|".join(map(str,ident)),{})
-        if p.get("team_match") is False: continue
+        if p.get("team_match") is False:
+            diagnostics["team_mismatch"]+=1; continue
         q=indices.get(game,{}).get((norm(r.get("name","")),r["metric"],r["target"]))
-        if not q: continue
+        if not q:
+            diagnostics['unmatched_exact']+=1; continue
         # Only copy necessary non-secret fields from the internal model.
         row={k:r.get(k) for k in ("id","name","team","game","metric","target","hits","sample","h5","history","mean","projection","medical")}
         row.update(q,rank=len(selected)+1,status="pending",actual=None,hit=None,
@@ -106,7 +114,8 @@ def build_day(day, gs, data, smart, probs, board, now):
         if len(selected)==10: break
     result={"captured":iso(now),"provider_generated":iso(capture),"first_tip":iso(first),
             "model_capture":entry["captured"],"coverage":len(indices),"total":len(gs),"rows":selected}
-    return result,{"reason":"ok" if selected else "no_exact_lines","matched":len(selected),"coverage":len(indices),"total":len(gs)}
+    reason="ok" if selected else "no_player_markets" if indices and not diagnostics["provider_player_quotes"] else "no_exact_lines"
+    return result,{"reason":reason,"matched":len(selected),"coverage":len(indices),"total":len(gs),"diagnostics":diagnostics}
 
 # Separate descriptive team-market snapshots. Keep raw provider labels; do not infer
 # a handicap side or market type from an unrecognised provider label.
