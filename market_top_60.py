@@ -194,6 +194,12 @@ def run(now=None, fetch=collect):
                 if now>=min(dt(g[6]) for g in gs): continue
                 result,attempt=build_day(day,gs,data,smart,probs,board,now)
                 attempts[day]={"captured":iso(now),**attempt}
+                # Record the provider-declared coverage, without exposing credentials.
+                scope=board.get("markets")
+                if isinstance(scope,str) and scope in ("main","all"):
+                    attempts[day]["provider_market_scope"]=scope
+                    if scope=="main" and attempt.get("reason")=="no_player_markets":
+                        print("Market coverage: provider explicitly returned main lines only")
                 if result and result["rows"]: days[day]=result
         except Exception as e:
             state["status"]="error"
