@@ -1416,6 +1416,12 @@ out = {
     "teams": team_stats
 }
 
+# Preserve independent experimental research forecasts across ESPN refreshes.
+# Their own module updates these fields; the base updater must not erase them.
+for name in ("experimental_predictions", "experimental_audit", "experimental_audit_versions", "experimental_quality"):
+    if name in old:
+        out[name] = old[name]
+
 tmp = p.with_suffix(".tmp")
 tmp.write_text(json.dumps(out, ensure_ascii=False))
 tmp.replace(p)

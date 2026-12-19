@@ -114,16 +114,23 @@ def run():
                 else: away_score+=1
             forecasts[k] = {'model':VERSION,'created':now.isoformat(),'winner':g[2] if margin>=0 else g[1],'home_margin':margin,'projected_away':away_score,'projected_home':home_score,'projected_total':away_score+home_score,'probability':None,'factors':{k:round(v,3) for k,v in factors.items()},'advanced_used_in_prediction':True,'players_used_in_prediction':bool(da or dh),'injuries_verified':False,'injury_source_available':ok_a and ok_h,'injury_details':{'away':da,'home':dh},'rest_hours':{'away':ha,'home':hhours},'away':a,'home':h,'projected_pace':round(pace,2),'pace_fallback':any(x['game']==k for x in pace_fallbacks),'baseline_created':original[k].get('created')}
     audit = []
+    # The independent visual audit retains the actual pregame team record even
+    # when an older base refresh discarded the full experimental forecast.
+    archive_path = pathlib.Path('audit_v41.json')
+    archived = json.loads(archive_path.read_text()).get('games', {}) if archive_path.exists() else {}
     for g in games:
         if len(g)<7 or not g[6] or g[3] is None or g[4] is None: continue
         k = '|'.join(g[:3]); actual = g[4]-g[3]
-        pair = [original.get(k),forecasts.get(k)]
+        historical = archived.get(k, {}).get('team') or {}
+        archived_forecast = historical if historical.get('model') == VERSION else None
+        live_forecast = forecasts.get(k)
+        pair = [original.get(k), live_forecast or archived_forecast]
         if not all(pair): continue
         try:
             if any(dt.datetime.fromisoformat(r['created'])>=start(g) for r in pair): continue
         except (KeyError,ValueError,TypeError): continue
         for label,r in zip(('original',pair[1].get('model',VERSION)),pair):
-            audit.append({'game':k,'model':label,'source_model':r.get('model'),'hit':r['winner']==(g[2] if actual>0 else g[1]),'error':round(abs(r['home_margin']-actual),2),'predicted_margin':r['home_margin'],'actual_margin':actual})
+            audit.append({'game':k,'model':label,'source_model':r.get('model'),'hit':r['winner']==(g[2] if actual>0 else g[1]),'error':round(abs(r['home_margin']-actual),2),'predicted_margin':r['home_margin'],'actual_margin':actual,'audit_source':'audit_v41' if label != 'original' and not live_forecast else 'data.json'})
     summary = {}
     for label in sorted({'original',VERSION} | {r['model'] for r in audit}):
         sample = [r for r in audit if r['model']==label]

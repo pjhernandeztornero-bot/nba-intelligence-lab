@@ -1,3 +1,4 @@
+from audit_integrity import annotate_game_audit
 import json, math, unicodedata, re
 from pathlib import Path
 from datetime import datetime, timezone
@@ -55,6 +56,7 @@ def run(now=None):
             for r in entry['rows']:
                 matches=[p for team in boxes.get(k,{}).values() for pid,p in team.items() if str(pid)==r['id']]; p=matches[0] if len(matches)==1 else {}; actual=stat(p,r['metric']) if p.get('played') and (p.get('minutes') or 0)>0 else None
                 r['actual']=actual; r['status']='evaluated' if actual is not None else 'DNP' if p.get('played') is False else 'missing'; r['hit']=actual>=r['target'] if actual is not None else None
+    annotate_game_audit(out, d)
     out.update(version='smart-4.5',updated=now.isoformat(),calibrated=False); tmp=path.with_suffix('.tmp'); tmp.write_text(json.dumps(out,ensure_ascii=False,allow_nan=False)); tmp.replace(path)
     print('Smart Stats:',len(out['games']),'games',sum(len(g['rows']) for g in out['games'].values()),'rows')
 if __name__=='__main__': run()

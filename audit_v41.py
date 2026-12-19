@@ -1,3 +1,4 @@
+from audit_integrity import annotate_game_audit
 import json, math
 from pathlib import Path
 from datetime import datetime, timezone
@@ -67,6 +68,7 @@ def run():
                 r['status']='DNP' if p and p.get('played') is False else 'missing'; continue
             r.update(actual=actual,status='evaluated')
             if 'direction' in r: r['hit']=actual>r['line'] if r['direction']=='over' else actual<r['line']
+    annotate_game_audit(out, d)
     out.update(version='audit-4.1',updated=now.isoformat()); tmp=path.with_suffix('.tmp'); tmp.write_text(json.dumps(out,ensure_ascii=False,allow_nan=False),encoding='utf-8'); tmp.replace(path)
     print('audit-4.1',len(out['games']),'games',sum(g.get('final',False) for g in out['games'].values()),'final')
 if __name__=='__main__': run()
